@@ -3,10 +3,16 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from auth import router as auth_router
-from config import BACKEND_DIR
+from config import BACKEND_DIR, DB_PATH
 from crud import build_router
+from init_db import create_database
 
 FRONTEND_DIR = BACKEND_DIR / "frontend"
+
+# Create the database on first launch. An existing database is never rebuilt
+# here (that would erase passwords); use `python init_db.py --force` for that.
+if not DB_PATH.exists():
+    create_database(DB_PATH)
 
 app = FastAPI(title="CarSystem API")
 app.include_router(auth_router)
