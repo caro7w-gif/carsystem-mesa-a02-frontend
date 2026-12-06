@@ -206,7 +206,8 @@ INSERT INTO roles VALUES
  ('asesor',          'Asesor de ventas: atiende su bandeja'),
  ('bodega',          'Inventario y entregas'),
  ('admin',           'Administración técnica de la plataforma'),
- ('cliente',         'Cliente externo: consulta el catálogo');
+ ('cliente_taller',     'Cliente taller: consulta el catálogo'),
+ ('cliente_particular', 'Cliente particular: consulta el catálogo');
 
 -- --- SIEMBRA: secciones ---
 INSERT INTO secciones (seccion, descripcion, es_gerencial) VALUES
@@ -257,8 +258,9 @@ INSERT INTO rol_permiso (rol, seccion, nivel, alcance) VALUES
  ('admin','usuarios_config','admin','todo'),
  ('admin','respaldo','editar','todo'),
  ('admin','auditoria','ver','todo'),
- -- cliente: solo consulta el catálogo
- ('cliente','catalogo','ver','todo');
+ -- clientes (taller y particular): solo consultan el catálogo
+ ('cliente_taller','catalogo','ver','todo'),
+ ('cliente_particular','catalogo','ver','todo');
 
 -- Vista para el RLS de Power BI: por email, qué secciones de TABLERO ve y con qué alcance.
 -- Power BI la relaciona con USERPRINCIPALNAME() = email.
