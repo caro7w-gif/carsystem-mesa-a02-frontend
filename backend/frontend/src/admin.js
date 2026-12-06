@@ -91,7 +91,7 @@ const READ_SECTION = {
   v_cotizaciones_origen:'tablero_marketing', v_roas_campana:'tablero_marketing',
 };
 const WRITE_LEVELS = new Set(['editar', 'admin']);
-const S = {me:null, data:{}};
+const S = {me:null, data:{}, images:{}};
 const canRead = (res) => !!(S.me && S.me.permisos[READ_SECTION[res]]);
 const canWrite = (section) => !!(S.me && WRITE_LEVELS.has(S.me.permisos[section]));
 const has = (res) => Array.isArray(S.data[res]);
@@ -105,13 +105,35 @@ async function fetchAll(res) {
     out.push(...page); if (page.length < limit) return out;
   }
 }
+// ---------- Product images ----------
+// Same source as the commercial portal: /api/catalogo, which exposes inventario.imagen to every
+// role (staff who cannot read /api/inventario included). Empty or broken: the generic image.
+const GENERIC_IMG = 'src/img/producto-generico.jpg';
+async function loadImages() {
+  try {
+    const rows = await CarsystemSession.api('/api/catalogo');
+    S.images = Object.fromEntries(rows.filter((r) => r.imagen).map((r) => [r.sku, r.imagen]));
+  } catch (e) { if (e.status === 401) throw e; S.images = {}; console.warn('Imágenes del catálogo no disponibles; se usa la imagen genérica.', e); }
+}
+function photo(sku, name, small) {
+  const src = S.images[sku];
+  const box = el('div', {class:'ph' + (small ? ' ph-sm' : ''), role:'img', 'aria-label': `Imagen de ${name || sku}`});
+  const img = el('img', {src: src || GENERIC_IMG, alt:'', loading:'lazy'});
+  img.addEventListener('error', () => { if (!img.src.endsWith(GENERIC_IMG)) img.src = GENERIC_IMG; });
+  box.append(img);
+  if (!small && !src) box.append(el('span', {class:'tag'}, 'Imagen genérica'));
+  return box;
+}
+// Product cell for tables: thumbnail, name and SKU line (plus optional extra nodes).
+const productCell = (sku, name, sub, ...extra) => el('div', {class:'prod-cell'}, photo(sku, name, true), el('div', {}, el('b', {}, name), el('div', {class:'mono small muted'}, sub), ...extra));
+
 // Loads every resource the role may read. A failure in one resource does not hide the rest.
 async function loadData() {
   const names = Object.keys(READ_SECTION).filter(canRead), failed = [];
-  await Promise.all(names.map(async (n) => {
+  await Promise.all([loadImages(), ...names.map(async (n) => {
     try { S.data[n] = await fetchAll(n); }
     catch (e) { if (e.status === 401) throw e; delete S.data[n]; failed.push(n); }
-  }));
+  })]);
   $('#load-error').replaceChildren(failed.length ? el('div', {class:'alert alert-bad', style:'margin-bottom:12px'}, `No se pudieron cargar: ${failed.join(', ')}. Pulse Actualizar para reintentar.`) : null);
 }
 async function reload(res) { S.data[res] = await fetchAll(res); }
@@ -399,7 +421,7 @@ function renderInventory() {
   $('#inv-table').replaceChildren(...table(['Referencia', 'Ubicación', 'Registrado', 'Físico', 'Diferencia', 'Mínimo', 'Vendidas jul–sep', 'Estado'],
     rows.map((r) => { const low = lowStock().includes(r);
       return el('tr', {class:'click', tabindex:'0', 'aria-current': String(UI.invSel === r.sku), onclick: () => { UI.invSel = r.sku; renderInvDetail(); }, onkeydown: (e) => { if (e.key === 'Enter') { UI.invSel = r.sku; renderInvDetail(); } }},
-        el('td', {}, el('b', {}, r.producto), el('div', {class:'mono small muted'}, r.sku)), el('td', {class:'small'}, r.ubicacion || '—'), el('td', {class:'n num'}, String(r.stock_registrado ?? '—')), el('td', {class:'n num strong'}, String(r.stock_fisico ?? '—')),
+        el('td', {}, productCell(r.sku, r.producto, r.sku)), el('td', {class:'small'}, r.ubicacion || '—'), el('td', {class:'n num'}, String(r.stock_registrado ?? '—')), el('td', {class:'n num strong'}, String(r.stock_fisico ?? '—')),
         el('td', {class:'n num ' + (r.diferencia ? '' : 'zero')}, r.diferencia === null ? '—' : (r.diferencia > 0 ? '+' : '') + r.diferencia), el('td', {class:'n num'}, String(r.stock_minimo ?? '—')), el('td', {class:'n num'}, String(r.unidades_vendidas_jul_sep ?? '—')),
         el('td', {}, low ? chip(r.stock_fisico ? `Reponer · ${r.tiempo_reposicion_dias ?? '—'} días` : 'Agotado', r.stock_fisico ? 'warn' : 'bad') : chip('OK', 'ok'))); }),
     {numeric:[2, 3, 4, 5, 6], emptyText:'Sin referencias para ese filtro.'}));
@@ -410,11 +432,12 @@ function renderInvDetail() {
   if (!r) { box.replaceChildren(empty('Elija una referencia de la tabla para ver su detalle' + (canWrite('inventario_ajuste') ? ' y registrar un conteo físico.' : '.'))); return; }
   const p = product(r.sku);
   const info = ficha([['Referencia', `${r.sku} · ${r.producto}`], ['Categoría', r.categoria], ['Ubicación', r.ubicacion], ['Costo promedio', cop(r.costo_promedio_cop)], ['Precio de lista', p ? cop(p.precio_cop) : null], ['Reposición', r.tiempo_reposicion_dias !== null ? `${r.tiempo_reposicion_dias} días` : null], ['Hoja actualizada', fmtDate(r.ultima_actualizacion_hoja)], ['Conteo físico', fmtDate(r.fecha_conteo_fisico)]]);
-  if (!canWrite('inventario_ajuste')) { box.replaceChildren(info); return; }
+  const media = el('div', {class:'inv-media'}, photo(r.sku, r.producto));
+  if (!canWrite('inventario_ajuste')) { box.replaceChildren(media, info); return; }
   const fis = el('input', {class:'inp', id:'inv-fis', type:'number', min:'0', step:'1', required:true, value: String(r.stock_fisico ?? 0)});
   const ubi = el('input', {class:'inp', id:'inv-ubi', value: r.ubicacion || '', maxlength:'60'});
   const btn = el('button', {class:'btn btn-navy', type:'submit'}, 'Registrar conteo');
-  box.replaceChildren(info, el('form', {class:'res-form', onsubmit: async (e) => {
+  box.replaceChildren(media, info, el('form', {class:'res-form', onsubmit: async (e) => {
     e.preventDefault();
     const n = Number(fis.value);
     if (!Number.isInteger(n) || n < 0) { toast('El conteo debe ser un número entero mayor o igual a cero.', 'bad'); fis.focus(); return; }
@@ -433,7 +456,7 @@ function renderCatalog() {
   $('#cat-sum').textContent = `${rows.length} de ${D('productos').length} referencias${edit ? ' · puede editar precios' : ''}`;
   const headers = ['Referencia', 'Categoría', 'Marca', 'Compatibilidad', 'Garantía', 'Proveedor', has('inventario') ? 'Físico' : null, 'Precio'].filter(Boolean);
   $('#cat-table').replaceChildren(...table(headers, rows.map((p) => el('tr', {},
-    el('td', {}, el('b', {}, p.producto), el('div', {class:'mono small muted'}, `${p.sku}${p.referencia_fabricante ? ' · ' + p.referencia_fabricante : ''}`), p.especificacion ? el('div', {class:'small muted'}, p.especificacion) : null),
+    el('td', {}, productCell(p.sku, p.producto, `${p.sku}${p.referencia_fabricante ? ' · ' + p.referencia_fabricante : ''}`, p.especificacion ? el('div', {class:'small muted'}, p.especificacion) : null)),
     el('td', {}, p.categoria || '—'), el('td', {}, p.marca || '—'), el('td', {class:'small'}, p.compatibilidad || '—'), el('td', {}, p.garantia_meses !== null ? `${p.garantia_meses} meses` : '—'), el('td', {class:'small'}, p.proveedor || '—'),
     has('inventario') ? el('td', {class:'n num'}, inv[p.sku] ? String(inv[p.sku].stock_fisico ?? '—') : '—') : null,
     el('td', {class:'n'}, edit ? priceEditor(p) : el('span', {class:'num'}, cop(p.precio_cop))))), {numeric: has('inventario') ? [6, 7] : [6], emptyText:'Sin productos para ese filtro.'}));
