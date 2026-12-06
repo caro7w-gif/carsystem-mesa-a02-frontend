@@ -1,0 +1,10 @@
+usuario_id,nombre,email,password_hash,rol,asesor_id,activo
+1,Asesor Uno,asesor1@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$V6rfVyffTKch1taDx5Jh1g$agxqTr3m4IaVAaFJojQk1o6m3LwOZjA0BvPJ7ifxwbY",asesor,E04,1
+2,Asesor Dos,asesor2@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$MQQUmpU1lI4BpbWQWEWp4w$Z1EpENsGM65eRnasTyMok/rCSQIQPgTaUCKuO9La+OM",asesor,E05,1
+3,Asesor Tres,asesor3@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$jXc1TdSrF+g3JXkjAAr5yg$9LV9nMRoKlgyU7EzNXVZzM5Y95Q27oiqO6a+WVzcJxk",asesor,E03,1
+4,Lider Comercial,lider_comercial@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$4Zij7K5E25t1wzPm+LD4XQ$VhompkTOFAPYt5F2PrqvTADKyorzykSFxVse4b86MWc",lider_comercial,E02,1
+5,Bodega,bodega@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$6KlkqqU9AlOdKDZnStuHFQ$gTEqOJ4uApMlsn0y60zIxI2ib27ptmbE8CAYfbM3TVg",bodega,,1
+6,Gerencia,gerencia@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$U9XSOcde0EAYhcgiIveqFQ$PJFibZPkyzs42MIcUWEH+QP7nGVHv0Y+gRFb6mPZLSA",gerencia,,1
+7,Admin Plataforma,admin@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$Qpds1e1dJM+kLQtjR9/ILg$IZ/dstXWGTY/L5h95Jbre2kFX2mJzFEcAtRlEPKJpSY",admin,,1
+8,Cliente Taller,cliente_taller@email.com,"$argon2id$v=19$m=65536,t=3,p=4$TXAn2vtlgXPmdLpG+31l6g$9h0Tn0YxLaVkCHoeV9ogAj8e3X9zuSr5AKGhqAOffHI",cliente_taller,,1
+9,Cliente Particular,cliente_particular@email.com,"$argon2id$v=19$m=65536,t=3,p=4$S4vctcDZ5ZxDbSjvFZnDTw$NdWCxzlVL1uKmqbj+Z1lLN8WvtDARCucrtrW1EZnBT4",cliente_particular,,1

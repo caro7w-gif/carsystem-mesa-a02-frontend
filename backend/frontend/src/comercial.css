@@ -79,6 +79,7 @@ button{cursor:pointer}
 /* Fotografía ilustrativa (los colores los define cada propuesta) */
 .ph{position:relative;overflow:hidden;background:var(--ph-bg,#EEF2F5)}
 .ph svg{width:100%;height:100%}
+.ph img{display:block;width:100%;height:100%;object-fit:contain}
 .ph .bg{fill:var(--ph-bg,#EEF2F5)}.ph .sh{fill:var(--ph-sh,rgba(27,47,74,.10))}
 .ph .m{fill:var(--ph-m,#B9C4CD)}.ph .d{fill:var(--ph-d,#5B6B78)}.ph .a{fill:var(--ph-a,var(--orange))}
 .ph .s{fill:none;stroke:var(--ph-d,#5B6B78)}.ph .sm{fill:none;stroke:var(--ph-m,#B9C4CD)}.ph .sa{fill:none;stroke:var(--ph-a,var(--orange));stroke-linecap:round;stroke-linejoin:round}

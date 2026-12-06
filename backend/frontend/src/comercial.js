@@ -41,11 +41,12 @@ const CLIENTS = {
   C010:{name:'Cliente Demo C', seg:'Particular', city:'Itagüí · Ditaires', veh:'Mazda 2 2020', pay:'Contado', auth:true},
   C011:{name:'Taller Demo E', seg:'Taller', city:'Medellín · Guayabal', veh:'Servicio 24 horas · grúa y mecánica rápida', pay:'Contado', auth:true},
 };
-const DEMO_USERS = {
-  'taller@example.invalid': {type:'taller', client:'C001', name:'Taller Demo A', contact:'Contacto Demo A', credit:true, limit:5000000, used:1680000},
-  'cliente@example.invalid': {type:'particular', client:'C010', name:'Cliente Demo C', contact:'Contacto Demo C', vehicle:['Mazda','2',2020]},
-};
-const DEMO_CODE = '482193';
+// Backend roles for customers (usuarios.rol) -> customer type in the portal.
+// Each type opens only its own view: cliente_taller -> #talleres, cliente_particular -> #particulares.
+const CLIENT_ROLES = Object.freeze({cliente_taller: 'taller', cliente_particular: 'particular'});
+const CLIENT_VIEW = Object.freeze({taller: 'talleres', particular: 'particulares'});
+// Staff logged in with a backend role that is not a customer role (asesor, bodega, ...).
+let staffUser = null;
 // Historial ilustrativo de ventas de Taller Demo A (VTA-01)
 const SEED_ORDERS = [
   {id:'V035', client:'C001', date:'23 sep 2026', lines:[{sku:'MO-202', qty:4}], total:1680000, status:3, pay:'Crédito 30 días', channel:'Histórico'},
@@ -231,10 +232,14 @@ let toastT; const toast = (t, tone) => { const n = $('#toast'); if (!n) return; 
 const chip = (text, tone = '', extra = '') => el('span', {class:`chip ${tone ? 'chip-' + tone : ''} ${extra}`.trim()}, text);
 
 // ---------- Fotografía ilustrativa (SVG propio; cada propuesta define su estudio por CSS) ----------
+const GENERIC_IMG = 'src/img/producto-generico.jpg';
 function photo(sku, small) {
-  const p = bySku(sku); const box = el('div', {class:'ph' + (small ? ' ph-sm' : ''), role:'img', 'aria-label': `Imagen ilustrativa de ${p ? p.name : sku}`});
-  box.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true"><rect class="bg" width="200" height="140"/><ellipse class="sh" cx="100" cy="126" rx="62" ry="7"/>${ART[sku] ? ART[sku]() : ''}</svg>`;
-  if (!small) box.append(el('span', {class:'tag'}, 'Imagen ilustrativa'));
+  const p = bySku(sku); const box = el('div', {class:'ph' + (small ? ' ph-sm' : ''), role:'img', 'aria-label': `Imagen de ${p ? p.name : sku}`});
+  // p.imagen viene de inventario.imagen (/api/catalogo). Vacía o rota: imagen genérica.
+  const img = el('img', {src: (p && p.imagen) || GENERIC_IMG, alt:'', loading:'lazy'});
+  img.addEventListener('error', () => { if (!img.src.endsWith(GENERIC_IMG)) img.src = GENERIC_IMG; });
+  box.append(img);
+  if (!small && !(p && p.imagen)) box.append(el('span', {class:'tag'}, 'Imagen genérica'));
   return box;
 }
 function barcode(code) {
@@ -272,7 +277,8 @@ function freshState() {
 }
 const stamp = () => `9 nov · ${hhmm(nowMin)}`;
 function newUnit(sku, by) { serial[sku] = (serial[sku] || 0) + 1; const u = {code:`${sku}-${String(serial[sku]).padStart(4, '0')}`, sku, status:'Disponible', ref:null, hist:[{t: by === 'Conteo físico' ? '30 sep' : stamp(), s:'Disponible', by}]}; state.units.push(u); return u; }
-const avail = (sku) => state.units.filter((u) => u.sku === sku && u.status === 'Disponible').length;
+// Existencias del backend (inventario.stock_fisico) si se cargaron; si no, las unidades de la demo.
+const avail = (sku) => { const p = bySku(sku); return p && p.stockDb != null ? p.stockDb : state.units.filter((u) => u.sku === sku && u.status === 'Disponible').length; };
 const unitsBy = (sku, status, ref) => state.units.filter((u) => u.sku === sku && u.status === status && (ref === undefined || u.ref === ref));
 function setStatus(u, to, ref, by, extra = {}) { u.status = to; u.ref = to === 'Disponible' ? null : (ref ?? u.ref); Object.assign(u, extra); u.hist.push({t: stamp(), s: to, by: by + (u.ref ? ` · ${u.ref}` : '') + (extra.soporte ? ` · ${extra.soporte}` : '') + (extra.carrier ? ` · ${extra.carrier}` : '')}); }
 function moveUnits(sku, qty, to, ref, by, opts = {}) {
@@ -288,14 +294,14 @@ function moveUnits(sku, qty, to, ref, by, opts = {}) {
 // portal comercial aparece en la bandeja del administrativo. En Artifacts cada página va por separado.
 const STORE = 'carsystem-demo-v2';
 const App = { render: () => {}, area: 'public' };
-function save() { try { localStorage.setItem(STORE, JSON.stringify({v:2, nowMin, serial, items: state.items, orders: state.orders, units: state.units, cart: state.cart, user: state.user, credit: state.credit})); } catch (e) { /* almacenamiento no disponible: la demo sigue en memoria */ } }
+function save() { try { localStorage.setItem(STORE, JSON.stringify({v:2, nowMin, serial, items: state.items, orders: state.orders, units: state.units, cart: state.cart, credit: state.credit})); } catch (e) { /* almacenamiento no disponible: la demo sigue en memoria */ } }
 function load() {
   freshState();
-  try { const raw = localStorage.getItem(STORE); if (!raw) return; const d = JSON.parse(raw); if (d.v !== 2) return; Object.assign(state, {items:d.items, orders:d.orders, units:d.units, cart:d.cart || [], user:d.user || null, credit:d.credit || {}}); serial = d.serial || serial; nowMin = d.nowMin ?? nowMin; } catch (e) { freshState(); }
+  try { const raw = localStorage.getItem(STORE); if (!raw) return; const d = JSON.parse(raw); if (d.v !== 2) return; Object.assign(state, {items:d.items, orders:d.orders, units:d.units, cart:d.cart || [], credit:d.credit || {}}); serial = d.serial || serial; nowMin = d.nowMin ?? nowMin; } catch (e) { freshState(); }
 }
 function commit() { save(); App.render(); }
-function resetDemo() { try { localStorage.removeItem(STORE); } catch (e) {} freshState(); save(); App.render(); toast('Demo reiniciada con los datos originales.'); }
-window.addEventListener('storage', (e) => { if (e.key === STORE) { const keepCart = state.cart, keepUser = state.user; load(); if (App.area === 'public') { state.cart = keepCart; state.user = keepUser; } App.render(); } });
+function resetDemo() { const keepUser = state.user; try { localStorage.removeItem(STORE); } catch (e) {} freshState(); state.user = keepUser; save(); App.render(); toast('Demo reiniciada con los datos originales.'); }
+window.addEventListener('storage', (e) => { if (e.key === STORE) { const keepCart = state.cart, keepUser = state.user; load(); state.user = keepUser; if (App.area === 'public') state.cart = keepCart; App.render(); } });
 
 // ---------- Precios (reglas del piloto) ----------
 const isTaller = () => state.user && state.user.type === 'taller';
@@ -378,14 +384,18 @@ function bindSimTime(sel) {
 function hydrateIcons(root = document) { $$('[data-ico]', root).forEach((n) => { if (!n.querySelector('.ico')) n.prepend(icon(n.dataset.ico, Number(n.dataset.size) || 18)); }); }
 
 // Rutas por hash: <section data-view="x"> y enlaces [data-nav="x"]
-function router(views, onChange) {
+// guard(v) returns the view to show instead of v (or v itself when allowed).
+function router(views, onChange, guard) {
   const go = () => {
-    const h = location.hash.slice(1).split('?')[0], v = views.includes(h) ? h : views[0];
+    const h = location.hash.slice(1).split('?')[0];
+    let v = views.includes(h) ? h : views[0];
+    if (guard) { const g = guard(v); if (g !== v) { v = g; history.replaceState(null, '', '#' + v); } }
     $$('section[data-view], div[data-view]').forEach((s) => { s.hidden = s.dataset.view !== v; });
     $$('[data-nav]').forEach((a) => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.dataset.page = v; window.scrollTo(0, 0); if (onChange) onChange(v);
   };
   window.addEventListener('hashchange', go); go();
+  return go;
 }
 
 const SKIN = {
@@ -470,64 +480,92 @@ function renderCartAll() {
     el('button', {class:'btn btn-ghost btn-block', onclick: () => { closeDrawer(); requestQuote(state.cart.map((l) => `${l.qty} × ${l.sku}`).join(', ')); }}, 'Prefiero pedir cotización')] : []));
 }
 
-// ---------- Cuenta (demo: sin credenciales reales) ----------
+// ---------- Cuenta (sesión real del backend: roles cliente_taller y cliente_particular) ----------
+// Customer user for the portal, built from /auth/me. Null for staff roles.
+function clientFromMe(me) {
+  const type = CLIENT_ROLES[me.rol];
+  return type ? {type, id: me.usuario_id, name: me.nombre, contact: me.nombre.split(' ')[0], email: me.email, client: null, credit: false} : null;
+}
+// The only customer view the logged-in customer may open.
+const ownView = () => state.user ? CLIENT_VIEW[state.user.type] : null;
 function loginModal(then, mode = 'login') {
   state.pending = then || state.pending;
   const seg = el('div', {class:'seg', role:'group', 'aria-label':'Ingresar o crear cuenta'},
     el('button', {type:'button', 'aria-pressed': String(mode === 'login'), onclick: () => loginModal(null, 'login')}, 'Ingresar'),
     el('button', {type:'button', 'aria-pressed': String(mode === 'signup'), onclick: () => loginModal(null, 'signup')}, 'Crear cuenta'));
-  const note = el('div', {class:'alert alert-steel'}, 'Prototipo: no use contraseñas reales. En producción: contraseñas cifradas, verificación en dos pasos y bloqueo tras intentos fallidos.');
   if (mode === 'login') {
-    const email = el('input', {id:'li-email', type:'email', autocomplete:'off', placeholder:'correo@ejemplo.com'}), pass = el('input', {id:'li-pass', type:'password', autocomplete:'off', placeholder:'Contraseña'});
-    const err = el('div');
-    const form = el('form', {class:'form', onsubmit: (e) => { e.preventDefault(); const u = DEMO_USERS[email.value.trim().toLowerCase()]; if (!u || pass.value.length < 4) { err.replaceChildren(el('div', {class:'alert alert-bad'}, 'Correo o contraseña incorrectos. Pruebe con una cuenta de demostración.')); return; } verifyModal({...u, email: email.value.trim().toLowerCase()}); }},
-      el('label', {class:'f', for:'li-email'}, 'Correo', email), el('label', {class:'f', for:'li-pass'}, 'Contraseña', pass), err,
-      el('button', {class:'btn btn-primary btn-block', type:'submit'}, 'Continuar'));
-    const demo = (mail) => () => { email.value = mail; pass.value = 'demo1234'; };
+    const email = el('input', {id:'li-email', type:'email', required:true, autocomplete:'username', placeholder:'correo@ejemplo.com'}), pass = el('input', {id:'li-pass', type:'password', required:true, autocomplete:'current-password', placeholder:'Contraseña'});
+    const err = el('div'), btn = el('button', {class:'btn btn-primary btn-block', type:'submit'}, 'Continuar');
+    const form = el('form', {class:'form', onsubmit: async (e) => { e.preventDefault();
+      const fail = (msg) => err.replaceChildren(el('div', {class:'alert alert-bad'}, msg));
+      btn.disabled = true;
+      try {
+        const me = await CarsystemSession.login(email.value.trim(), pass.value), u = clientFromMe(me);
+        // Customers stay in the portal; staff roles go to their internal panel.
+        if (u) signIn(u); else location.href = 'carsystem-admin.html';
+      } catch (ex) { fail(ex.status === 401 ? 'Correo o contraseña incorrectos.' : 'No se pudo conectar con el servidor. Intente de nuevo.'); }
+      finally { btn.disabled = false; } }},
+      el('label', {class:'f', for:'li-email'}, 'Correo', email), el('label', {class:'f', for:'li-pass'}, 'Contraseña', pass), err, btn);
     openModal('Ingrese a su cuenta', [seg, form,
-      el('div', {class:'demo-accounts'}, el('span', {class:'muted small'}, 'Cuentas de demostración'),
-        el('div', {class:'row-btns'}, el('button', {class:'btn btn-sm', type:'button', onclick: demo('taller@example.invalid')}, 'Taller Demo A · crédito'), el('button', {class:'btn btn-sm', type:'button', onclick: demo('cliente@example.invalid')}, 'Cliente Demo C · particular'))),
-      note]);
+      el('p', {class:'small muted'}, 'Talleres y particulares ingresan con la cuenta que les asignó Carsystem. El personal interno pasa a su panel.')]);
+    setTimeout(() => email.focus(), 0);
   } else {
-    let type = 'particular';
-    const nit = el('label', {class:'f', for:'su-nit', hidden:true}, 'NIT del taller', el('input', {id:'su-nit', autocomplete:'off', placeholder:'900.000.000-0'}));
-    const typeSeg = el('div', {class:'seg', role:'group', 'aria-label':'Tipo de cliente'});
-    const drawType = () => { typeSeg.replaceChildren(...['particular', 'taller'].map((t) => el('button', {type:'button', 'aria-pressed': String(type === t), onclick: () => { type = t; nit.hidden = t !== 'taller'; drawType(); }}, t === 'taller' ? 'Soy taller' : 'Soy particular'))); };
-    drawType();
-    const name = el('input', {id:'su-name', autocomplete:'off'}), mail = el('input', {id:'su-mail', type:'email', autocomplete:'off'}), cel = el('input', {id:'su-cel', type:'tel', autocomplete:'off', placeholder:'300 000 0000'}), pass = el('input', {id:'su-pass', type:'password', autocomplete:'off'});
-    const auth = el('input', {id:'su-auth', type:'checkbox'}), err = el('div');
-    const form = el('form', {class:'form', onsubmit: (e) => { e.preventDefault();
-      if (!name.value.trim() || !mail.value.includes('@') || pass.value.length < 8) { err.replaceChildren(el('div', {class:'alert alert-bad'}, 'Complete nombre, correo y una contraseña de al menos 8 caracteres.')); return; }
-      if (!auth.checked) { err.replaceChildren(el('div', {class:'alert alert-bad'}, 'Para crear la cuenta necesitamos su autorización de tratamiento de datos.')); return; }
-      verifyModal({type, client:null, name: name.value.trim(), contact: name.value.trim().split(' ')[0], email: mail.value.trim(), credit:false, isNew:true}); }},
-      typeSeg, el('label', {class:'f', for:'su-name'}, 'Nombre completo o del taller', name), nit,
-      el('label', {class:'f', for:'su-mail'}, 'Correo', mail), el('label', {class:'f', for:'su-cel'}, 'Celular (para el código y avisos de entrega)', cel),
-      el('label', {class:'f', for:'su-pass'}, 'Contraseña (mínimo 8 caracteres)', pass),
-      el('label', {class:'check', for:'su-auth'}, auth, el('span', {}, 'Autorizo a Carsystem a tratar mis datos para gestionar mi cotización y pedido, según su política de tratamiento de datos (Ley 1581 de 2012).')), err,
-      el('button', {class:'btn btn-primary btn-block', type:'submit'}, 'Crear cuenta'));
-    openModal('Cree su cuenta', [seg, form, note]);
+    // The backend has no self-registration yet: accounts are created by Carsystem.
+    openModal('Cree su cuenta', [seg,
+      el('p', {}, 'Por ahora las cuentas de taller y de particular las crea un asesor de Carsystem.'),
+      el('ul', {class:'ticks'}, el('li', {}, 'Talleres: precio por volumen, pedido por referencia y seguimiento.'), el('li', {}, 'Particulares: repuestos para su vehículo, pedidos y seguimiento.')),
+      el('p', {class:'small muted'}, 'El catálogo es abierto: puede consultarlo sin cuenta.'),
+      el('div', {class:'row-btns'},
+        el('button', {class:'btn btn-primary', type:'button', onclick: () => { closeModal(); advisorChat('Solicitud de cuenta'); }}, 'Pedir una cuenta a un asesor'),
+        el('a', {class:'btn btn-line', href:'#catalogo', onclick: closeModal}, 'Ver el catálogo'))]);
   }
 }
-function verifyModal(u) {
-  const code = el('input', {id:'v-code', inputmode:'numeric', autocomplete:'one-time-code', maxlength:'6', placeholder:'000000', class:'otp'}), err = el('div');
-  openModal('Verificación en dos pasos', [
-    el('p', {}, 'Enviamos un código de 6 dígitos por WhatsApp a su celular registrado.'),
-    el('div', {class:'alert alert-steel'}, `Demostración: el código es ${DEMO_CODE}.`),
-    el('form', {class:'form', onsubmit: (e) => { e.preventDefault(); if (code.value.trim() !== DEMO_CODE) { err.replaceChildren(el('div', {class:'alert alert-bad'}, 'El código no coincide. Revise e intente de nuevo.')); return; } signIn(u); }},
-      el('label', {class:'f', for:'v-code'}, 'Código', code), err, el('button', {class:'btn btn-primary btn-block', type:'submit'}, 'Verificar e ingresar'))]);
-}
 function signIn(u) {
-  state.user = u; closeModal();
-  toast(`Hola, ${u.contact}. ${u.isNew && u.type === 'taller' ? 'Un asesor verificará su NIT para activar precios de taller.' : 'Sesión iniciada.'}`, 'ok');
-  if (u.type === 'particular' && u.vehicle) { const [b, m, y] = u.vehicle; Object.assign(F, {marca:b, modelo:m, anio:String(y)}); syncFinder(); }
-  if (u.type === 'taller' && !location.hash.includes('talleres') && !state.pending) location.hash = '#talleres';
+  state.user = u; staffUser = null; closeModal();
+  toast(`Hola, ${u.contact}. Sesión iniciada.`, 'ok');
+  if (u.vehicle) { const [b, m, y] = u.vehicle; Object.assign(F, {marca:b, modelo:m, anio:String(y)}); syncFinder(); }
+  const next = state.pending; state.pending = null;
   commit();
-  const next = state.pending; state.pending = null; if (next) next();
+  // Without a pending action, a customer lands on their own view.
+  if (next) next(); else location.hash = '#' + ownView();
+  App.route();
 }
-function signOut() { state.user = null; commit(); toast('Cerró sesión.'); }
+function signOut() {
+  CarsystemSession.logout(); state.user = null; state.pending = null; commit();
+  // Leaving a customer view: go home instead of asking to log in again.
+  if (['#talleres', '#particulares'].includes(location.hash.split('?')[0])) history.replaceState(null, '', '#inicio');
+  App.route(); toast('Cerró sesión.');
+}
 function renderUser() {
-  $$('.js-login').forEach((b) => { const lbl = b.querySelector('.lbl') || b; lbl.textContent = state.user ? state.user.contact : 'Ingresar'; b.title = state.user ? 'Cerrar sesión' : 'Ingresar'; b.dataset.on = state.user ? '1' : ''; });
+  $$('.js-login').forEach((b) => {
+    const lbl = b.querySelector('.lbl') || b;
+    lbl.textContent = state.user ? state.user.contact : staffUser ? 'Panel interno' : 'Ingresar';
+    b.title = state.user ? 'Cerrar sesión' : staffUser ? `${staffUser.nombre} · ${staffUser.rol}` : 'Ingresar';
+    b.dataset.on = state.user ? '1' : '';
+  });
   $$('.user-type').forEach((n) => { n.textContent = state.user ? (state.user.type === 'taller' ? 'Taller · precios activos' : 'Particular') : ''; });
+  // Customer views in the menu: a customer sees only their own; visitors see both (they lead to the login).
+  $$('[data-nav="talleres"], [data-nav="particulares"]').forEach((a) => { a.hidden = !!staffUser || (!!state.user && a.dataset.nav !== ownView()); });
+}
+// Route guard: the catalog and public pages are open; customer views need the matching role.
+function guardView(v) {
+  if (v !== 'talleres' && v !== 'particulares') return v;
+  if (state.user) {
+    if (v === ownView()) return v;
+    toast(v === 'talleres' ? 'La vista de talleres es solo para cuentas de taller.' : 'La vista de particulares es solo para cuentas de particular.');
+    return ownView();
+  }
+  // Visitors: ask for a customer login, then open the requested view. Staff use their panel.
+  if (staffUser) toast('Esta vista es para clientes. Use el panel interno.');
+  else setTimeout(() => loginModal(() => { location.hash = '#' + v; }), 0);
+  return 'catalogo';
+}
+// Restores the session kept by session.js (sessionStorage) when the page loads.
+async function restoreSession() {
+  let me = null;
+  try { me = await CarsystemSession.me(); } catch (e) { console.warn('No se pudo validar la sesión.', e); }
+  state.user = me ? clientFromMe(me) : null;
+  staffUser = me && !state.user ? me : null;
 }
 
 // ---------- Pago simulado ----------
@@ -854,17 +892,30 @@ function renderHome() {
   if ($('#p-garage')) {
     const v = state.user && state.user.vehicle;
     $('#p-garage').replaceChildren(v ? el('div', {class:'garage'}, icon('car', 22), el('div', {}, el('span', {class:'small muted'}, 'Su vehículo'), el('b', {}, v.join(' '))), el('button', {class:'btn btn-sm btn-line', onclick: () => { Object.assign(F, {marca:v[0], modelo:v[1], anio:String(v[2]), cat:''}); syncFinder(); renderCatalog(); location.hash = '#catalogo'; }}, 'Ver repuestos compatibles'))
-      : el('div', {class:'garage'}, icon('car', 22), el('div', {}, el('b', {}, 'Guarde su vehículo'), el('span', {class:'small muted'}, 'Ingrese para ver repuestos compatibles y sus pedidos')), el('button', {class:'btn btn-sm btn-line', onclick: () => loginModal()}, 'Ingresar')));
+      : el('div', {class:'garage'}, icon('car', 22), el('div', {}, el('b', {}, 'Guarde su vehículo'), el('span', {class:'small muted'}, state.user ? 'Elija marca, modelo y año en el catálogo para ver repuestos compatibles' : 'Ingrese para ver repuestos compatibles y sus pedidos')), state.user ? el('a', {class:'btn btn-sm btn-line', href:'#catalogo'}, 'Elegir vehículo') : el('button', {class:'btn btn-sm btn-line', onclick: () => loginModal()}, 'Ingresar')));
   }
 }
 
 // ---------- Arranque ----------
+// Actualiza PRODUCTS con productos + inventario del backend. Sin backend se usan los datos locales.
+async function syncCatalog() {
+  try {
+    const res = await fetch('/api/catalogo', {cache:'no-store'});
+    if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+    for (const r of await res.json()) {
+      const p = bySku(r.sku); if (!p) continue;  // compatibilidad estructurada (fits) y sistema siguen en el front
+      Object.assign(p, {name: r.producto, price: r.precio_cop, brand: r.marca ?? p.brand, spec: r.especificacion ?? p.spec, compat: r.compatibilidad ?? p.compat,
+        warranty: r.garantia_meses ?? p.warranty, min: r.stock_minimo ?? p.min, stockDb: r.stock, repo: r.tiempo_reposicion_dias ?? p.repo, imagen: r.imagen || ''});
+    }
+    renderAll();
+  } catch (e) { console.warn('Catálogo del backend no disponible; se usan datos locales.', e); }
+}
 function renderAll() { renderUser(); renderHome(); renderCatalog(); renderTaller(); renderTracking(); renderWays(); renderFaq(); renderCartAll(); if (SKIN.render) SKIN.render(); }
-function bootCommerce() {
-  load(); mountOverlays(); mountAssistant(); hydrateIcons();
+async function bootCommerce() {
+  load(); await restoreSession(); mountOverlays(); mountAssistant(); hydrateIcons();
   App.render = renderAll;
   $$('.js-cart').forEach((b) => b.addEventListener('click', openDrawer));
-  $$('.js-login').forEach((b) => b.addEventListener('click', () => state.user ? signOut() : loginModal()));
+  $$('.js-login').forEach((b) => b.addEventListener('click', () => state.user ? signOut() : staffUser ? (location.href = 'carsystem-admin.html') : loginModal()));
   $$('.js-quote').forEach((b) => b.addEventListener('click', () => requestQuote()));
   $$('.js-wa').forEach((b) => b.addEventListener('click', () => openWhatsApp()));
   $$('.js-assist').forEach((b) => b.addEventListener('click', () => { toggleAssistant(true); }));
@@ -872,8 +923,8 @@ function bootCommerce() {
   $('#faq-q') && $('#faq-q').addEventListener('input', renderFaq);
   bindSimTime('#sim-time'); bindCatalogFilters(); bindQuickOrder(); bindTracking();
   if (state.user && state.user.vehicle) { const [b, m, y] = state.user.vehicle; Object.assign(F, {marca:b, modelo:m, anio:String(y)}); syncFinder(); }
-  router(SKIN.views, (v) => { if (SKIN.onRoute) SKIN.onRoute(v); });
-  renderAll(); chatStart();
+  App.route = router(SKIN.views, (v) => { renderUser(); if (SKIN.onRoute) SKIN.onRoute(v); }, guardView);
+  renderAll(); chatStart(); syncCatalog();
   if (activeCampaign) { location.hash = '#inicio'; requestQuote(); }
 }
 

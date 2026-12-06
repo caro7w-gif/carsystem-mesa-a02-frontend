@@ -4,6 +4,8 @@ Usage:
     python init_db.py            # creates data/carsystem.db (fails if it exists)
     python init_db.py --force    # deletes and recreates it
 
+The server also runs this automatically at startup when the database is missing.
+
 The database path comes from DB_PATH (see config.py), default data/carsystem.db.
 WARNING: --force reloads usuarios from usuarios.csv, so passwords set since the
 last rebuild are lost unless they are also in the CSV.
@@ -13,6 +15,7 @@ import argparse
 import csv
 import sqlite3
 import sys
+from pathlib import Path
 
 from config import BACKEND_DIR, DB_PATH
 
@@ -61,18 +64,13 @@ def load_csv(conn: sqlite3.Connection, table: str) -> int:
     return count
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--force", action="store_true", help="delete the database first if it exists")
-    args = parser.parse_args()
+def create_database(db_path: Path = DB_PATH) -> None:
+    """Build the database at db_path from schema.sql and the CSVs.
 
-    db_path = DB_PATH
-    if db_path.exists():
-        if not args.force:
-            print(f"{db_path} already exists. Use --force to recreate it.", file=sys.stderr)
-            return 1
-        db_path.unlink()
-
+    db_path must not exist. On any error nothing is left behind and the error is raised.
+    """
+    if not SCHEMA_FILE.exists():
+        raise FileNotFoundError(f"{SCHEMA_FILE} not found. Copy schema.sql and the CSVs into {DATA_DIR}")
     conn = sqlite3.connect(db_path)
     try:
         conn.executescript(SCHEMA_FILE.read_text(encoding="utf-8"))
@@ -83,13 +81,29 @@ def main() -> int:
         problems = conn.execute("PRAGMA foreign_key_check").fetchall()
         if problems:
             raise ValueError(f"foreign key problems: {problems}")
-    except (sqlite3.Error, ValueError) as e:
+    except BaseException:
         conn.close()
         db_path.unlink(missing_ok=True)
-        print(f"Error: {e}", file=sys.stderr)
-        return 1
+        raise
     conn.close()
     print(f"Created {db_path}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--force", action="store_true", help="delete the database first if it exists")
+    args = parser.parse_args()
+
+    if DB_PATH.exists():
+        if not args.force:
+            print(f"{DB_PATH} already exists. Use --force to recreate it.", file=sys.stderr)
+            return 1
+        DB_PATH.unlink()
+    try:
+        create_database(DB_PATH)
+    except (sqlite3.Error, ValueError, OSError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
     return 0
 
 

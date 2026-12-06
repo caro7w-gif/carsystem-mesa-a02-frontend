@@ -27,12 +27,24 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-Crea el archivo `.env` con la clave secreta para los tokens de inicio de sesión:
+### Clave secreta local (`SECRET_KEY`)
+
+El servidor firma los tokens de inicio de sesión con `SECRET_KEY`, que se guarda en `backend/.env`. Para crear el archivo con una clave nueva:
 
 ```bash
 cp .env.example .env
 sed -i "s|^SECRET_KEY=.*|SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')|" .env
 ```
+
+O hazlo a mano: genera una clave y pégala en `.env` después de `SECRET_KEY=`, sin comillas ni espacios.
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+- Cada persona usa su propia clave; no la compartas ni la subas al repositorio (`.env` ya está en `.gitignore`).
+- Sin clave, el servidor usa una aleatoria y todos pierden la sesión cada vez que se reinicia.
+- Si cambias la clave, hay que volver a iniciar sesión.
 
 Los archivos de datos (`data/schema.sql` y los `.csv`) no están en el repositorio. Cópialos en `backend/data/` antes de continuar.
 
