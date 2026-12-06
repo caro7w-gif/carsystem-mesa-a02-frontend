@@ -17,9 +17,9 @@ git log --all --author="<nombre o usuario>" --name-only
 | Daniela Posada Gil | daniposa | Integración, backend (API y base de datos) | 14 | `api/*`, `integracion/frontend_backend`, `marketing/docs_y_campanas` |
 | Carolina White Restrepo | caro7w-gif | LLM/IA, marketing | 4 | `asistente/llm-pqr` |
 | Brayan Aguirre Palacio | TH-Manager | Frontend | 5 | `frontend/v1.2-integration`, `frontend/v1.4-final`, `frontend/v1.5` |
-| Santiago Sánchez | Santi0215 | Frontend | 0 | — |
-| Carlos Enrique Gómez | caego | Nube y despliegue | 0 | — |
-| Cristina Tamayo Ossa | crisitamayo77 | Marketing | 0 | — |
+| Santiago Sánchez | Santi0215 | Frontend | 0 | `frontend/v1.2-integration` |
+| Carlos Enrique Gómez | caego | Cloud (nube y despliegue) | 0 | `cloud/` |
+| Cristina Tamayo Ossa | crisitamayo77 | Marketing | 0 | `marketing/docs_y_campanas` |
 
 ## Detalle de aportes
 
@@ -34,7 +34,7 @@ git log --all --author="<nombre o usuario>" --name-only
 | Carga de los CSV del expediente y del esquema `schema.sql` | Datos y analítica | `73d8952` · `backend/data/*.csv`, `backend/data/schema.sql` |
 | Integración del frontend con el backend (URL base, sesión, frontend v1.6, enlace al portal comercial) | Interfaz servida por la API | `a464c8c`, `8dda2da`, `5e8b9ef`, `1d3e8fc` |
 | Instrucciones de arranque y creación de la clave secreta | Ejecución reproducible | `a337a81` · `docs/instrucciones.md` |
-| Subida de los archivos de marketing: panel de campañas, base de conocimiento, cartera RFM y regla de precio por segmento | 8 · Frente de negocio | `73d8952`, `a44124f` · `docs/evidencias/panel-campanas-v2.xlsx`, `docs/evidencias/cartera-rfm-carsystem.xlsx`, `docs/evidencias/marketing.md` |
+| Subida al repositorio de los archivos de marketing hechos por Cristina Tamayo (ver su sección) | 8 · Frente de negocio | `73d8952`, `a44124f` · `docs/evidencias/panel-campanas-v2.xlsx`, `docs/evidencias/cartera-rfm-carsystem.xlsx`, `docs/evidencias/marketing.md` |
 
 ### Carolina White Restrepo · LLM/IA y marketing
 
@@ -61,19 +61,25 @@ git log --all --author="<nombre o usuario>" --name-only
 |---|---|---|
 | _Por completar_ | | _Commit, rama o pantalla del MVP_ |
 
-### Carlos Enrique Gómez · nube y despliegue
+### Carlos Enrique Gómez · Cloud
 
 | Aporte | Componente de la guía | Evidencia |
 |---|---|---|
-| _Por completar (p. ej. despliegue y `docs/despliegue.md`)_ | 7 · Seguridad y nube | _Commit, rama o URL del despliegue_ |
+| Despliegue del MVP en la nube: dónde quedó, por qué se eligió, cómo se entra y qué controles se activaron (HTTPS, base sin exponer, claves fuera del navegador) | 7 · Seguridad y nube | _Pendiente: `docs/despliegue.md` y URL pública en `integrantes.txt`_ |
 
 ### Cristina Tamayo Ossa · marketing
 
 | Aporte | Componente de la guía | Evidencia |
 |---|---|---|
-| _Por completar (p. ej. campañas, ROAS, piezas de Canva, A/B del recordatorio)_ | 8 · Frente de negocio | _Archivo en `docs/`, enlace de Canva en `docs/negocio.md` o commit_ |
+| Panel de campañas: 5 campañas con ROAS, costo máximo por venta (umbral 12,4 particulares / 6,2 talleres) y escenario con 20 % menos de inversión | 8 · Marketing digital (reto de inversión) | `73d8952` (subido por Daniela) · `docs/evidencias/panel-campanas-v2.xlsx`, `backend/data/campanas.csv` |
+| Cartera RFM en 4 segmentos y regla de precio con margen mínimo 25 % y descuentos 5/3/5/0 % | 8 · E-Commerce (regla por segmento) | `a44124f` (subido por Daniela) · `docs/evidencias/cartera-rfm-carsystem.xlsx`, `docs/evidencias/marketing.md` |
+| Base de conocimiento probada: 31 preguntas + 3 reglas contra la manipulación | 8 · Contenidos (base de conocimiento) | `73d8952` (subido por Daniela) · `backend/data/marketing/base-conocimiento-probada.xlsx`, `backend/data/marketing/base_conocimiento.csv` |
+| Escenarios de Make: seguimiento (máx. 2 mensajes, SALIR) y alerta de ROAS | 8 · Marketing digital | _Pendiente: capturas en `docs/evidencias/marketing/make/`_ |
+| Informe de negocio: lectura del tablero, conversión por segmento y recomendación de Marketing | Informe de negocio | _Pendiente: `docs/negocio.md`_ |
+| Embudo y 3 piezas del lanzamiento IG-CMP06, hechas en Canva | 8 · Lanzamiento de la nueva imagen | _Pendiente: imágenes en `docs/evidencias/` y enlaces de Canva en `docs/negocio.md`_ |
 
 ## Notas
 
-- Algunos archivos se subieron desde la cuenta de otra persona. Por ejemplo, Daniela subió los archivos de marketing en `73d8952` y `a44124f`. Si el trabajo fue de otra persona, se indica en su tabla y se menciona en el mensaje del commit (`Co-authored-by:`).
+- Algunos archivos se subieron desde la cuenta de otra persona: el trabajo de marketing de Cristina Tamayo lo subió Daniela Posada en los commits `73d8952` y `a44124f`, por eso esos commits aparecen a nombre de Daniela.
+- Las filas marcadas como _Pendiente_ se completan con el commit cuando el archivo esté en el repositorio.
 - El uso de IA en el código y los textos se declara en la nota de IA del repositorio.

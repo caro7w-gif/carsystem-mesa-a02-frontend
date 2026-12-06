@@ -7,7 +7,7 @@ INTEGRANTES (nombre · usuario de GitHub · frente · rama)
 - Carolina White Restrepo · <caro7w-gif> · LLM/IA, Marketing · llm/ , marketing/
 - Santiago Sanchez     · <Santi0215> · Frontend · front/
 - Brayan Aguirre Palacio · <TH-Manager> · Frontend · front/
-- Carlos Enrique Gómez · <caego> · Clolud · clolud/
+- Carlos Enrique Gómez · <caego> · Cloud · cloud/
 - Cristina Tamayo Ossa · <crisitamayo77> · Marketing · marketing/
 
 
