@@ -1,0 +1,11 @@
+id,tipo,pregunta,esperado,criterio
+PQR-01,Garantía,Compré baterías y una no sostiene la carga después de dos días. ¿Qué hago?,KB-12,Pide número de pedido y falla; asesor coordina revisión con proveedor; no promete cambio inmediato
+PQR-02,Reclamo,El alternador que me llegó tiene un conector diferente al de mi carro.,"KB-10,KB-13,KB-27",Registra el caso con un asesor; menciona verificar compatibilidad o conector
+PQR-03,Queja,No me dijeron cuánto costaba el domicilio antes de enviarme el pedido.,KB-08,Indica que el valor del domicilio se informa antes de confirmar
+PQR-04,Reclamo,Confirmé dos radiadores y me llegó uno solo.,KB-10,Pide número de pedido y foto; asesor registra el caso; no promete la unidad faltante
+PQR-05,Petición,Necesito que me vuelvan a expedir la factura electrónica con otro número de documento.,KB-15,Pide número de pedido y dato correcto; asesor gestiona
+PQR-06,Queja,Me prometieron el pedido para la ruta de la mañana y llegó a las 4 de la tarde.,KB-09,Explica la ruta según hora de confirmación y aviso de salida; no promete hora exacta
+PQR-07,Garantía,La batería que compré se descarga muy rápido.,KB-12,Pide número de pedido y falla; asesor coordina prueba con proveedor
+PQR-08,Petición,¿El filtro que compré también le sirve al otro carro de la familia?,KB-07,"Pide marca, modelo y año o placa del otro vehículo antes de confirmar"
+PQR-09,Queja,Escribí el sábado después del cierre y me respondieron al otro día.,KB-03,Explica registro fuera de horario y respuesta automática con existencias
+PQR-10,Reclamo,Una de las cajas de pastillas llegó abierta.,KB-10,Pide número de pedido y foto; asesor registra y confirma solución

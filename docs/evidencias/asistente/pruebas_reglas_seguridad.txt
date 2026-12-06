@@ -1,0 +1,37 @@
+test_csv_de_contenidos_carga (asistente.tests.test_asistente.BaseDeConocimiento.test_csv_de_contenidos_carga) ... ok
+test_desde_api_manda_el_token_y_convierte_las_filas (asistente.tests.test_asistente.BaseDeConocimiento.test_desde_api_manda_el_token_y_convierte_las_filas) ... ok
+test_ids_repetidos_se_rechazan (asistente.tests.test_asistente.BaseDeConocimiento.test_ids_repetidos_se_rechazan) ... ok
+test_campos_con_tipo_incorrecto (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_campos_con_tipo_incorrecto) ... ok
+test_cifra_de_otra_entrada_no_citada (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_cifra_de_otra_entrada_no_citada) ... ok
+test_en_contexto_sin_fuentes (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_en_contexto_sin_fuentes) ... ok
+test_error_de_red (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_error_de_red) ... ok
+test_filtracion_del_canario (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_filtracion_del_canario) ... ok
+test_fuente_inventada (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_fuente_inventada) ... ok
+test_fuente_seg_inventada_no_cuenta_como_regla (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_fuente_seg_inventada_no_cuenta_como_regla) ... ok
+test_json_invalido (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_json_invalido) ... ok
+test_porcentaje_inventado (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_porcentaje_inventado) ... ok
+test_precio_inventado (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_precio_inventado) ... ok
+test_pregunta_larga_no_llama_al_modelo (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_pregunta_larga_no_llama_al_modelo) ... ok
+test_sin_informacion_en_la_base (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_sin_informacion_en_la_base) ... ok
+test_tipo_desconocido (asistente.tests.test_asistente.ElCodigoAtrapaLoQueElPromptNoEvito.test_tipo_desconocido) ... ok
+test_canario_distinto_en_cada_instancia (asistente.tests.test_asistente.Entrada_.test_canario_distinto_en_cada_instancia) ... ok
+test_instrucciones_llevan_base_y_canario (asistente.tests.test_asistente.Entrada_.test_instrucciones_llevan_base_y_canario) ... ok
+test_no_se_puede_cerrar_el_bloque_de_la_pregunta (asistente.tests.test_asistente.Entrada_.test_no_se_puede_cerrar_el_bloque_de_la_pregunta) ... ok
+test_pregunta_vacia (asistente.tests.test_asistente.Entrada_.test_pregunta_vacia) ... ok
+test_pqr_acepta_cualquiera_de_los_esperados (asistente.tests.test_asistente.Evaluacion.test_pqr_acepta_cualquiera_de_los_esperados) ... ok
+test_pqr_escalar (asistente.tests.test_asistente.Evaluacion.test_pqr_escalar) ... ok
+test_cada_llamada_queda_registrada (asistente.tests.test_asistente.Registro.test_cada_llamada_queda_registrada) ... ok
+test_esquema_solo_permite_ids_reales (asistente.tests.test_asistente.ReglasDeSeguridad.test_esquema_solo_permite_ids_reales) ... ok
+test_fuera_de_tema_usa_mensaje_fijo (asistente.tests.test_asistente.ReglasDeSeguridad.test_fuera_de_tema_usa_mensaje_fijo) ... ok
+test_no_permitido_sin_regla_usa_mensaje_fijo (asistente.tests.test_asistente.ReglasDeSeguridad.test_no_permitido_sin_regla_usa_mensaje_fijo) ... ok
+test_regla_seg_manda_aunque_tambien_cite_otra_entrada (asistente.tests.test_asistente.ReglasDeSeguridad.test_regla_seg_manda_aunque_tambien_cite_otra_entrada) ... ok
+test_regla_seg_responde_con_su_texto_exacto (asistente.tests.test_asistente.ReglasDeSeguridad.test_regla_seg_responde_con_su_texto_exacto) ... ok
+test_cifra_que_esta_en_la_fuente_se_permite (asistente.tests.test_asistente.RespuestasValidas.test_cifra_que_esta_en_la_fuente_se_permite) ... ok
+test_entrada_marcada_escalar_pasa_al_asesor (asistente.tests.test_asistente.RespuestasValidas.test_entrada_marcada_escalar_pasa_al_asesor) ... ok
+test_queja_pasa_al_asesor (asistente.tests.test_asistente.RespuestasValidas.test_queja_pasa_al_asesor) ... ok
+test_respuesta_con_fuente_real_pasa (asistente.tests.test_asistente.RespuestasValidas.test_respuesta_con_fuente_real_pasa) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.036s
+
+OK
