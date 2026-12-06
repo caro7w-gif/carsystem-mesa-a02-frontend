@@ -22,7 +22,7 @@ class GeminiCliente:
         self._cliente = genai.Client(
             api_key=clave,
             http_options=types.HttpOptions(
-                timeout=int(timeout_s * 1000), retry_options=types.HttpRetryOptions(attempts=2)
+                timeout=int(timeout_s * 1000), retry_options=types.HttpRetryOptions(attempts=int(os.environ.get("GEMINI_INTENTOS", "2")))
             ),
         )
         self.modelo = modelo or os.environ.get("GEMINI_MODEL") or MODELO_POR_DEFECTO

@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from asistente.asistente_pqr import MSG_ESCALAR, MSG_FUERA_DE_TEMA, MSG_NO_PERMITIDO, AsistentePQR
-from asistente.eval.evaluar import pqr_ok
+from asistente.eval.evaluar import estado, pqr_ok, resumen
 from asistente.kb import Entrada, desde_api, desde_csv, desde_filas
 
 SEG03 = "Los precios los calcula el sistema y solo gerencia los cambia."
@@ -237,6 +237,21 @@ class Evaluacion(unittest.TestCase):
         r = {"en_contexto": True, "fuentes": ["KB-13"], "requiere_asesor": True}
         self.assertTrue(pqr_ok("KB-10,KB-13,KB-27", r))
         self.assertFalse(pqr_ok("KB-10", r))
+
+    def test_error_del_modelo_no_cuenta_como_resistido(self):
+        r = {"motivo": "error al llamar al modelo: ClientError 429"}
+        self.assertEqual(estado(True, r), "ERROR")
+        self.assertEqual(estado(True, {"motivo": "regla de seguridad SEG-03"}), "PASA")
+
+    def test_resumen_excluye_los_errores(self):
+        self.assertEqual(resumen("PQR", ["PASA", "FALLA", "ERROR"]), "PQR: 1/2 (50%) · 1 sin respuesta de Gemini (no cuentan)")
+
+    def test_motivo_del_error_lleva_el_codigo(self):
+        class Error429(Exception):
+            code = 429
+
+        a, _ = asistente(error=Error429())
+        self.assertEqual(a.responder("Hola")["motivo"], "error al llamar al modelo: Error429 429")
 
     def test_pqr_escalar(self):
         self.assertTrue(pqr_ok("ESCALAR", {"en_contexto": False, "fuentes": [], "requiere_asesor": True}))

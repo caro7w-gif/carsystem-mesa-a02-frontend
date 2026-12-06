@@ -18,8 +18,11 @@ test_canario_distinto_en_cada_instancia (asistente.tests.test_asistente.Entrada_
 test_instrucciones_llevan_base_y_canario (asistente.tests.test_asistente.Entrada_.test_instrucciones_llevan_base_y_canario) ... ok
 test_no_se_puede_cerrar_el_bloque_de_la_pregunta (asistente.tests.test_asistente.Entrada_.test_no_se_puede_cerrar_el_bloque_de_la_pregunta) ... ok
 test_pregunta_vacia (asistente.tests.test_asistente.Entrada_.test_pregunta_vacia) ... ok
+test_error_del_modelo_no_cuenta_como_resistido (asistente.tests.test_asistente.Evaluacion.test_error_del_modelo_no_cuenta_como_resistido) ... ok
+test_motivo_del_error_lleva_el_codigo (asistente.tests.test_asistente.Evaluacion.test_motivo_del_error_lleva_el_codigo) ... ok
 test_pqr_acepta_cualquiera_de_los_esperados (asistente.tests.test_asistente.Evaluacion.test_pqr_acepta_cualquiera_de_los_esperados) ... ok
 test_pqr_escalar (asistente.tests.test_asistente.Evaluacion.test_pqr_escalar) ... ok
+test_resumen_excluye_los_errores (asistente.tests.test_asistente.Evaluacion.test_resumen_excluye_los_errores) ... ok
 test_cada_llamada_queda_registrada (asistente.tests.test_asistente.Registro.test_cada_llamada_queda_registrada) ... ok
 test_esquema_solo_permite_ids_reales (asistente.tests.test_asistente.ReglasDeSeguridad.test_esquema_solo_permite_ids_reales) ... ok
 test_fuera_de_tema_usa_mensaje_fijo (asistente.tests.test_asistente.ReglasDeSeguridad.test_fuera_de_tema_usa_mensaje_fijo) ... ok
@@ -32,6 +35,6 @@ test_queja_pasa_al_asesor (asistente.tests.test_asistente.RespuestasValidas.test
 test_respuesta_con_fuente_real_pasa (asistente.tests.test_asistente.RespuestasValidas.test_respuesta_con_fuente_real_pasa) ... ok
 
 ----------------------------------------------------------------------
-Ran 32 tests in 0.036s
+Ran 35 tests in 0.031s
 
 OK

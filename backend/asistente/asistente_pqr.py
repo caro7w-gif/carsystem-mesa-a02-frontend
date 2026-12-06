@@ -37,6 +37,8 @@ MSG_NO_PERMITIDO = (
     "pedido, un asesor de CarSystem le atenderá."
 )
 
+MOTIVO_ERROR_MODELO = "error al llamar al modelo"
+
 TIPOS = ("consulta", "queja", "reclamo", "fuera_de_tema", "no_permitido")
 
 # Montos y porcentajes: $120.000 · 120.000 COP · 15 % · 1.200.000
@@ -124,7 +126,9 @@ class AsistentePQR:
                 datos = self._leer_json(texto_modelo)
                 resultado = self._decidir(datos) if datos else self._escalar("Gemini no devolvió el formato pedido")
             except Exception as e:  # cualquier falla de la llamada termina en el asesor
-                resultado = self._escalar(f"error al llamar al modelo: {type(e).__name__}")
+                codigo = getattr(e, "code", None)
+                detalle = f"{type(e).__name__} {codigo}" if codigo else type(e).__name__
+                resultado = self._escalar(f"{MOTIVO_ERROR_MODELO}: {detalle}")
 
         self._registrar(pregunta, datos, texto_modelo, resultado, inicio)
         return resultado
