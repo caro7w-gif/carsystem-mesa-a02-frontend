@@ -13,7 +13,9 @@ INTEGRANTES (nombre · usuario de GitHub · frente · rama)
 
 
 URLs
-- MVP (funcionando):  <URL pública con HTTPS, o "local: python cargar_csv.py + <comando API>">
-- API:                <URL base de la API, ej. https://.../  o  http://localhost:8000>
+- MVP · portal de clientes:   https://18-214-36-199.sslip.io/
+- MVP · portal administrador: https://18-214-36-199.sslip.io/carsystem-admin.html
+- API (base):                 https://18-214-36-199.sslip.io/api/
+- API (documentación):        https://18-214-36-199.sslip.io/docs
 - Repositorio GitHub: https://github.com/daniposa/carsystem-mesa-a02
 - Repositorio GitHub Frontend: https://github.com/daniposa/carsystem-mesa-a02-frontend

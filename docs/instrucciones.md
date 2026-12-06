@@ -1,5 +1,17 @@
 # Cómo correr el backend
 
+## MVP publicado
+
+No hace falta instalar nada para probar el MVP:
+
+| Qué | Enlace |
+|---|---|
+| Portal de clientes | https://18-214-36-199.sslip.io/ |
+| Portal administrador | https://18-214-36-199.sslip.io/carsystem-admin.html |
+| Documentación de la API | https://18-214-36-199.sslip.io/docs |
+
+Los pasos siguientes son para levantarlo en local.
+
 Todos los comandos se ejecutan desde la carpeta `backend/`:
 
 ```bash

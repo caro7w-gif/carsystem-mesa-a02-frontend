@@ -1,5 +1,14 @@
 # Carsystem V1.4 — Diseños aprobados
 
+## Versión publicada
+
+La API sirve el frontend y está publicada con HTTPS:
+- Portal de clientes: https://18-214-36-199.sslip.io/
+- Portal administrador: https://18-214-36-199.sslip.io/carsystem-admin.html
+- Documentación de la API: https://18-214-36-199.sslip.io/docs
+
+Las secciones siguientes describen la versión de diseño v1.4, que funcionaba sin backend.
+
 Entrega consolidada de diseño aprobado. Base HTML/CSS/JS de los dos diseños seleccionados. No se modificó la estética ni la lógica de negocio: se extrajeron CSS y JS a archivos independientes y se agregó una entrada index.html al portal comercial. Los dos portales usan la misma clave localStorage `carsystem-demo-v2`.
 
 ## Ejecutar en VS Code

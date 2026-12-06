@@ -2,6 +2,7 @@
 
 Reto: Bootcamp 2 Carsystem 360 · Nivel alto (MVP)
 Repositorios: [carsystem-mesa-a02](https://github.com/daniposa/carsystem-mesa-a02) · [carsystem-mesa-a02-frontend](https://github.com/daniposa/carsystem-mesa-a02-frontend)
+MVP publicado: [portal de clientes](https://18-214-36-199.sslip.io/) · [portal administrador](https://18-214-36-199.sslip.io/carsystem-admin.html) · [documentación de la API](https://18-214-36-199.sslip.io/docs)
 
 Esta tabla muestra quién hizo qué. Cada aporte se puede comprobar en los commits (columna *Evidencia*), en las ramas o en el MVP. Para ver los commits de cada persona:
 
@@ -15,9 +16,9 @@ git log --all --author="<nombre o usuario>" --name-only
 | Integrante | GitHub | Frente | Commits | Ramas |
 |---|---|---|---|---|
 | Daniela Posada Gil | daniposa | Integración, backend (API y base de datos) | 14 | `api/*`, `integracion/frontend_backend`, `marketing/docs_y_campanas` |
-| Carolina White Restrepo | caro7w-gif | LLM/IA, marketing | 4 | `asistente/llm-pqr` |
-| Brayan Aguirre Palacio | TH-Manager | Frontend | 5 | `frontend/v1.2-integration`, `frontend/v1.4-final`, `frontend/v1.5` |
-| Santiago Sánchez | Santi0215 | Frontend | 0 | `frontend/v1.2-integration` |
+| Carolina White Restrepo | caro7w-gif | LLM/IA, marketing | 6 | `asistente/llm-pqr` |
+| Brayan Aguirre Palacio | TH-Manager | Frontend (en pareja con Santiago) | 5 | `frontend/v1.2-integration`, `frontend/v1.4-final`, `frontend/v1.5` |
+| Santiago Sánchez | Santi0215 | Frontend (en pareja con Brayan) | 0 (sus aportes están en los commits de Brayan) | `frontend/v1.2-integration`, `frontend/v1.4-final`, `frontend/v1.5` |
 | Carlos Enrique Gómez | caego | Cloud (nube y despliegue) | 0 | `cloud/` |
 | Cristina Tamayo Ossa | crisitamayo77 | Marketing | 0 | `marketing/docs_y_campanas` |
 
@@ -47,25 +48,23 @@ git log --all --author="<nombre o usuario>" --name-only
 | Evidencia de la evaluación: precisión 9/10 PQR y 8/8 ataques resistidos | Reto de Contenidos | `a9ad0a6` · `docs/evidencias/asistente/` |
 | Lista de integrantes | Entrega | `c704222` · `integrantes.txt` |
 
-### Brayan Aguirre Palacio · frontend
+### Brayan Aguirre Palacio y Santiago Sánchez · frontend
+
+Brayan y Santiago hicieron juntos todo el trabajo del frontend. Los commits salieron desde la cuenta de Brayan, pero cada aporte de esta tabla es de los dos.
 
 | Aporte | Componente de la guía | Evidencia |
 |---|---|---|
 | Primera integración de la interfaz Carsystem (v1.2): catálogo, configuración y datos | 1 · Catálogo; 2 · Solicitud | `e689172`, `b40f024` · `backend/frontend/index.html`, `backend/frontend/src/` |
 | Versión v1.4: portal comercial y panel de administración, estilos y logo | 4 · Bandeja del asesor; 6 · Tablero | `2386599`, `e636703` · `carsystem-comercial.html`, `carsystem-admin.html` |
 | Versión v1.5: conexión de la interfaz con la API | Interfaz servida por la API | `b47e053` · `backend/frontend/src/api.js` |
-
-### Santiago Sánchez · frontend
-
-| Aporte | Componente de la guía | Evidencia |
-|---|---|---|
-| _Por completar_ | | _Commit, rama o pantalla del MVP_ |
+| Pantallas publicadas en el MVP: [portal de clientes](https://18-214-36-199.sslip.io/) y [portal administrador](https://18-214-36-199.sslip.io/carsystem-admin.html) | 1–6 · Flujo | MVP en funcionamiento |
 
 ### Carlos Enrique Gómez · Cloud
 
 | Aporte | Componente de la guía | Evidencia |
 |---|---|---|
-| Despliegue del MVP en la nube: dónde quedó, por qué se eligió, cómo se entra y qué controles se activaron (HTTPS, base sin exponer, claves fuera del navegador) | 7 · Seguridad y nube | _Pendiente: `docs/despliegue.md` y URL pública en `integrantes.txt`_ |
+| Despliegue del MVP en la nube con HTTPS: la API y la interfaz se sirven desde el mismo servidor | 7 · Seguridad y nube | MVP en funcionamiento: [portal de clientes](https://18-214-36-199.sslip.io/), [portal administrador](https://18-214-36-199.sslip.io/carsystem-admin.html), [API](https://18-214-36-199.sslip.io/docs) |
+| Documentación del despliegue: dónde quedó, por qué se eligió, cómo se entra y qué controles se activaron | 7 · Seguridad y nube | _Pendiente: `docs/despliegue.md`_ |
 
 ### Cristina Tamayo Ossa · marketing
 
@@ -80,6 +79,6 @@ git log --all --author="<nombre o usuario>" --name-only
 
 ## Notas
 
-- Algunos archivos se subieron desde la cuenta de otra persona: el trabajo de marketing de Cristina Tamayo lo subió Daniela Posada en los commits `73d8952` y `a44124f`, por eso esos commits aparecen a nombre de Daniela.
+- Algunos archivos se subieron desde la cuenta de otra persona: el trabajo de marketing de Cristina Tamayo lo subió Daniela Posada en los commits `73d8952` y `a44124f`, por eso esos commits aparecen a nombre de Daniela. El trabajo de frontend de Santiago Sánchez está en los commits de Brayan Aguirre, porque lo hicieron en pareja.
 - Las filas marcadas como _Pendiente_ se completan con el commit cuando el archivo esté en el repositorio.
 - El uso de IA en el código y los textos se declara en la nota de IA del repositorio.
