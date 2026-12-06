@@ -510,6 +510,9 @@ function handleFatal(e) {
 }
 CarsystemSession.me().then((me) => {
   if (!me) { staffLoginScreen(); return; }
+  // Customers (cliente_taller, cliente_particular) use the commercial portal, not the internal panel.
+  const clientView = {cliente_taller:'talleres', cliente_particular:'particulares'}[me.rol];
+  if (clientView) { location.href = '/#' + clientView; return; }
   // Roles without operational views (admin) go to the data page.
   if (!applyRole(me)) { location.href = 'api.html'; return; }
   return bootAdmin().catch(handleFatal);

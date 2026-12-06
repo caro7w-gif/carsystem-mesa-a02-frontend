@@ -14,10 +14,17 @@ Entrega consolidada de diseño aprobado. Base HTML/CSS/JS de los dos diseños se
 - Continuar con cotización, reserva, cierre, despacho y entrega; comprobar inventario e indicadores.
 - Reiniciar demo elimina los datos de prueba compartidos; usar solo cuando se quiera comenzar nuevamente.
 
-## Acceso demo
-Taller: taller@example.invalid / demo1234 / 482193.
-Particular: cliente@example.invalid / demo1234 / 482193.
-Administración: acceso directo sin autenticación real.
+## Acceso por roles
+El catálogo (`#catalogo`), el inicio, el seguimiento y las preguntas frecuentes son abiertos: no piden cuenta.
+
+Las vistas de cliente usan la sesión real del backend (`/auth/login`), según el rol del usuario:
+
+- `cliente_taller` (ej.: cliente_taller@email.com): abre solo `#talleres`.
+- `cliente_particular` (ej.: cliente_particular@email.com): abre solo `#particulares`.
+- Un visitante que abre una vista de cliente ve el catálogo y el formulario de ingreso; al ingresar pasa a la vista de su rol.
+- El personal interno (asesor, bodega, gerencia, admin...) que ingresa desde el portal pasa a `carsystem-admin.html`. Un cliente que abre el panel interno vuelve a su vista.
+
+Las contraseñas se crean con `python set_password.py <correo>` (ver docs/instrucciones.md). La creación de cuentas en línea aún no existe: el botón "Crear cuenta" remite a un asesor.
 
 ## Alcance y seguridad
 Solo datos ficticios. No hay backend, pagos reales ni permisos reales. WhatsApp está pendiente de número oficial. Las fuentes Google Fonts necesitan conexión. No publicar como aplicación comercial operativa. localStorage no comparte datos entre dispositivos, perfiles u orígenes diferentes. La lógica existente no garantiza consistencia ante escrituras simultáneas.
