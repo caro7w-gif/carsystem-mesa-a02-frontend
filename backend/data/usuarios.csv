@@ -1,8 +1,9 @@
 usuario_id,nombre,email,password_hash,rol,asesor_id,activo
-1,Asesor Uno,cristytamayo77@gmail.com,,asesor,E04,1
-2,Asesor Dos,asesor2@carsystem.co,,asesor,E05,1
-3,Asesor Tres,asesor3@carsystem.co,,asesor,E03,1
-4,Lider Comercial,s-0215@hotmail.com,,lider_comercial,E02,1
-5,Bodega,solumotos.tm@gmail.com,,bodega,,1
-6,Gerencia,caro7w@gmail.com,,gerencia,,1
-7,Admin Plataforma,daniposa@gmail.com,"$argon2id$v=19$m=65536,t=3,p=4$ToJ/0tj0gWtKBkNH7hr1BA$RrN65WK8fnVnYoV0iqEZ/L6Cdtq5vbsxTPHfnkWxlrI",admin,,1
+1,Asesor Uno,asesor1@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$kZtxc5XWwgTxJAtxdZgMpA$BoeX+o7wfItLmG/DdPqr2CPxIWS2d7Df3ipiKWD+pfQ",asesor,E04,1
+2,Asesor Dos,asesor2@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$V1+EZQjWtaLro2I8Y2oaog$yLjEX5VKD0WvnY0X/KRP6nJ6BqU4I5ZbTcH1AMFJzH8",asesor,E05,1
+3,Asesor Tres,asesor3@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$Z9ykSzn5JG4A6zU50GCVuQ$L+QXQggR4VOF7BgP6wbUuoqOFNRz6gqFAMUIWVSoqeI",asesor,E03,1
+4,Lider Comercial,lider_comercial@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$Jwim5rmek/2WdAl4Oif2fg$3s0Ebjg51jQSY0GUI+5zrwjW0SsaHK3L1VNybBf1Zk8",lider_comercial,E02,1
+5,Bodega,bodega@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$QwKKmNTTPpaMRP183wi7Vw$uPeJm5wieHidGYXqJ/7K7RMuOgH7HfcUqDyDZ/ZvV7E",bodega,,1
+6,Gerencia,gerencia@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$lSh5RuZsfpsJB0HTnqaoNg$u1mexCjFuc69VHzWgaxMn+1MpqKISOm3bOVXpMxjFTg",gerencia,,1
+7,Admin Plataforma,admin@carsystem.co,"$argon2id$v=19$m=65536,t=3,p=4$JhzDpQ836nfqLv8iaCyQxQ$/yqN+Wmzu+MKQjGpvJl9zliB1ogGZjGcW2HSe95yXUc",admin,,1
+8,Cliente Prueba,cliente@email.com,"$argon2id$v=19$m=65536,t=3,p=4$UWsgQOwoK5/noGR5da9qyg$OYFVc89703DPpm1O6eDPajyn7H30y0Aj874a0rxAk3M",cliente,,1
