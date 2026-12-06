@@ -48,3 +48,19 @@ El usuario debe existir en la base de datos. El script pide la contraseña dos v
 ```
 
 La API queda en http://localhost:8000 y la documentación interactiva en http://localhost:8000/docs.
+
+## 5. Endpoints
+
+Cada tabla tiene los mismos endpoints. Por ejemplo, para `productos`:
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/api/productos?limit=100&offset=0` | Lista registros |
+| `GET` | `/api/productos/{sku}` | Obtiene un registro |
+| `POST` | `/api/productos` | Crea un registro |
+| `PATCH` | `/api/productos/{sku}` | Actualiza solo los campos enviados |
+| `DELETE` | `/api/productos/{sku}` | Elimina un registro |
+
+Las vistas son de solo lectura: `GET /api/views/{nombre}`, por ejemplo `/api/views/v_tasa_cierre`.
+
+Todas las rutas aparecen en `/docs`, agrupadas por tabla.
