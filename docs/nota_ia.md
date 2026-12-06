@@ -19,7 +19,7 @@ En ambos casos, una persona revisa y decide: la IA propone, el equipo corrige y 
 
 Todos los integrantes que programaron usaron IA. Los commits con coautoría declarada son la evidencia directa; el resto del uso lo confirmó cada integrante.
 
-**Piezas de marketing.** Cristina usó IA para generar **bocetos de referencia** de las piezas (composición y textos del lanzamiento, del embudo de campañas y una muestra de piezas). Esos bocetos solo sirven de guía: el plan es hacer las piezas finales **a mano en Canva**, como exige la guía (piezas, diagramas y plantillas a mano, sin imágenes generadas por IA; la IA solo apoya ideas o textos).
+**Piezas de marketing.** Las piezas finales las hizo Cristina **a mano en Canva, sin imágenes generadas por IA**, como exige la guía (confirmado por la integrante). La IA solo se usó como referencia de ideas de composición y textos, que la guía permite.
 
 **Declaración del equipo:** ningún integrante tiene formación en marketing. Las decisiones de marketing (segmentación, campañas, textos) se apoyaron en la guía del reto, el kit de marca y la IA, y las revisó el equipo sin un especialista.
 
