@@ -5,3 +5,5 @@ __pycache__/
 # backend/data/*
 backend/data/carsystem.db
 CLAUDE.md
+# Registros del asistente y de la evaluación: preguntas y respuestas del modelo
+backend/data/logs/
