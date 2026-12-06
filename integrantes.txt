@@ -1,0 +1,19 @@
+Bootcamp_5_domingo
+Mesa-A 02
+RETO: Bootcamp 2 Carsystem 360 · Nivel alto (MVP)
+
+INTEGRANTES (nombre · usuario de GitHub · frente · rama)
+- Daniela Posada Gil   · <daniposa> · Integración, Backend · PR hacia main / api/ 
+- Carolina White Restrepo · <caro7w-gif> · LLM/IA, Marketing · llm/ , marketing/
+- Santiago Sanchez     · <Santi0215> · Frontend · front/
+- Brayan Aguirre Palacio · <TH-Manager> · Frontend · front/
+- Carlos Enrique Gómez · <caego> · Clolud · clolud/
+- Cristina Tamayo Ossa · <crisitamayo77> · Marketing · marketing/
+
+
+
+URLs
+- MVP (funcionando):  <URL pública con HTTPS, o "local: python cargar_csv.py + <comando API>">
+- API:                <URL base de la API, ej. https://.../  o  http://localhost:8000>
+- Repositorio GitHub: https://github.com/daniposa/carsystem-mesa-a02
+- Repositorio GitHub Frontend: https://github.com/daniposa/carsystem-mesa-a02-frontend
