@@ -480,7 +480,12 @@ function loginModal(then, mode = 'login') {
   if (mode === 'login') {
     const email = el('input', {id:'li-email', type:'email', autocomplete:'off', placeholder:'correo@ejemplo.com'}), pass = el('input', {id:'li-pass', type:'password', autocomplete:'off', placeholder:'Contraseña'});
     const err = el('div');
-    const form = el('form', {class:'form', onsubmit: (e) => { e.preventDefault(); const u = DEMO_USERS[email.value.trim().toLowerCase()]; if (!u || pass.value.length < 4) { err.replaceChildren(el('div', {class:'alert alert-bad'}, 'Correo o contraseña incorrectos. Pruebe con una cuenta de demostración.')); return; } verifyModal({...u, email: email.value.trim().toLowerCase()}); }},
+    const form = el('form', {class:'form', onsubmit: async (e) => { e.preventDefault();
+      const mail = email.value.trim().toLowerCase(), u = DEMO_USERS[mail], fail = (msg) => err.replaceChildren(el('div', {class:'alert alert-bad'}, msg));
+      if (u) { if (pass.value.length < 4) { fail('Correo o contraseña incorrectos. Pruebe con una cuenta de demostración.'); return; } verifyModal({...u, email: mail}); return; }
+      // Not a demo customer: try a staff login against the backend; staff go to their panel.
+      try { await CarsystemSession.login(mail, pass.value); location.href = 'carsystem-admin.html'; }
+      catch (ex) { fail(ex.status === 401 ? 'Correo o contraseña incorrectos.' : 'No se pudo conectar con el servidor. Intente de nuevo.'); } }},
       el('label', {class:'f', for:'li-email'}, 'Correo', email), el('label', {class:'f', for:'li-pass'}, 'Contraseña', pass), err,
       el('button', {class:'btn btn-primary btn-block', type:'submit'}, 'Continuar'));
     const demo = (mail) => () => { email.value = mail; pass.value = 'demo1234'; };
