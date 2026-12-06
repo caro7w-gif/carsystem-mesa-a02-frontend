@@ -7,7 +7,8 @@ from google.genai import types
 
 import config  # noqa: F401  (carga backend/.env)
 
-MODELO_POR_DEFECTO = "gemini-3.8-flash"
+# Gratuito, rápido (~1 s) y 9/10 en la evaluación (docs/evidencias/asistente).
+MODELO_POR_DEFECTO = "gemini-3.5-flash-lite"
 
 
 class GeminiCliente:
