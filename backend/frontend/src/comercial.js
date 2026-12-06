@@ -276,7 +276,8 @@ function freshState() {
 }
 const stamp = () => `9 nov · ${hhmm(nowMin)}`;
 function newUnit(sku, by) { serial[sku] = (serial[sku] || 0) + 1; const u = {code:`${sku}-${String(serial[sku]).padStart(4, '0')}`, sku, status:'Disponible', ref:null, hist:[{t: by === 'Conteo físico' ? '30 sep' : stamp(), s:'Disponible', by}]}; state.units.push(u); return u; }
-const avail = (sku) => state.units.filter((u) => u.sku === sku && u.status === 'Disponible').length;
+// Existencias del backend (inventario.stock_fisico) si se cargaron; si no, las unidades de la demo.
+const avail = (sku) => { const p = bySku(sku); return p && p.stockDb != null ? p.stockDb : state.units.filter((u) => u.sku === sku && u.status === 'Disponible').length; };
 const unitsBy = (sku, status, ref) => state.units.filter((u) => u.sku === sku && u.status === status && (ref === undefined || u.ref === ref));
 function setStatus(u, to, ref, by, extra = {}) { u.status = to; u.ref = to === 'Disponible' ? null : (ref ?? u.ref); Object.assign(u, extra); u.hist.push({t: stamp(), s: to, by: by + (u.ref ? ` · ${u.ref}` : '') + (extra.soporte ? ` · ${extra.soporte}` : '') + (extra.carrier ? ` · ${extra.carrier}` : '')}); }
 function moveUnits(sku, qty, to, ref, by, opts = {}) {
@@ -876,7 +877,7 @@ async function syncCatalog() {
     for (const r of await res.json()) {
       const p = bySku(r.sku); if (!p) continue;  // compatibilidad estructurada (fits) y sistema siguen en el front
       Object.assign(p, {name: r.producto, price: r.precio_cop, brand: r.marca ?? p.brand, spec: r.especificacion ?? p.spec, compat: r.compatibilidad ?? p.compat,
-        warranty: r.garantia_meses ?? p.warranty, min: r.stock_minimo ?? p.min, repo: r.tiempo_reposicion_dias ?? p.repo, imagen: r.imagen || ''});
+        warranty: r.garantia_meses ?? p.warranty, min: r.stock_minimo ?? p.min, stockDb: r.stock, repo: r.tiempo_reposicion_dias ?? p.repo, imagen: r.imagen || ''});
     }
     renderAll();
   } catch (e) { console.warn('Catálogo del backend no disponible; se usan datos locales.', e); }

@@ -1,7 +1,8 @@
 """Public catalog for the commercial portal (no login).
 
-Joins productos with inventario and returns only customer-facing fields:
-costs and stock adjustments stay behind /api/inventario.
+Joins productos with inventario and returns only customer-facing fields
+(catalog, talleres and particulares views): costs, locations and stock
+adjustments stay behind /api/inventario.
 """
 
 from contextlib import closing
@@ -23,6 +24,7 @@ class CatalogItem(BaseModel):
     compatibilidad: str | None
     especificacion: str | None
     garantia_meses: int | None
+    stock: int | None  # inventario.stock_fisico (último conteo físico)
     stock_minimo: int | None
     tiempo_reposicion_dias: int | None
     imagen: str | None  # empty/NULL: the portal shows a generic image
@@ -35,7 +37,7 @@ def list_catalog():
             """
             SELECT p.sku, p.producto, p.categoria, p.precio_cop, p.marca, p.compatibilidad,
                    p.especificacion, p.garantia_meses,
-                   i.stock_minimo, i.tiempo_reposicion_dias, NULLIF(TRIM(i.imagen), '') AS imagen
+                   i.stock_fisico AS stock, i.stock_minimo, i.tiempo_reposicion_dias, NULLIF(TRIM(i.imagen), '') AS imagen
             FROM productos p LEFT JOIN inventario i ON i.sku = p.sku
             ORDER BY p.sku
             """
