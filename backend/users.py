@@ -1,12 +1,10 @@
-"""User store backed by data/usuarios.csv."""
+"""User store backed by the `usuarios` table in the SQLite database."""
 
-import csv
-import os
-import tempfile
+from contextlib import closing
 from dataclasses import dataclass
-from pathlib import Path
+from sqlite3 import Row
 
-DEFAULT_USERS_CSV = Path(__file__).parent / "data" / "usuarios.csv"
+from db import get_connection
 
 
 @dataclass
@@ -20,66 +18,57 @@ class User:
     activo: bool
 
 
-def users_csv_path() -> Path:
-    return Path(os.environ.get("USERS_CSV", DEFAULT_USERS_CSV))
+_COLUMNS = "usuario_id, nombre, email, password_hash, rol, asesor_id, activo"
 
 
-def _read_rows() -> tuple[list[str], list[dict[str, str]]]:
-    with users_csv_path().open(newline="", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
-        return list(reader.fieldnames or []), list(reader)
-
-
-def _to_user(row: dict[str, str]) -> User:
+def _to_user(row: Row) -> User:
     return User(
-        usuario_id=row["usuario_id"],
+        usuario_id=str(row["usuario_id"]),
         nombre=row["nombre"],
         email=row["email"],
-        password_hash=row.get("password_hash") or "",
+        password_hash=row["password_hash"] or "",
         rol=row["rol"],
-        asesor_id=row.get("asesor_id") or "",
-        activo=row.get("activo", "").strip() == "1",
+        asesor_id=row["asesor_id"] or "",
+        activo=bool(row["activo"]),
     )
 
 
 def get_user_by_email(email: str) -> User | None:
-    email = email.strip().lower()
-    _, rows = _read_rows()
-    for row in rows:
-        if row["email"].strip().lower() == email:
-            return _to_user(row)
-    return None
+    with closing(get_connection()) as conn:
+        row = conn.execute(
+            f"SELECT {_COLUMNS} FROM usuarios WHERE lower(email) = lower(?)",
+            (email.strip(),),
+        ).fetchone()
+    return _to_user(row) if row else None
 
 
 def get_user_by_id(usuario_id: str) -> User | None:
-    _, rows = _read_rows()
-    for row in rows:
-        if row["usuario_id"] == usuario_id:
-            return _to_user(row)
-    return None
+    try:
+        uid = int(usuario_id)
+    except ValueError:
+        return None
+    with closing(get_connection()) as conn:
+        row = conn.execute(f"SELECT {_COLUMNS} FROM usuarios WHERE usuario_id = ?", (uid,)).fetchone()
+    return _to_user(row) if row else None
 
 
 def set_password_hash(email: str, password_hash: str) -> bool:
     """Store a password hash for the user. Returns False if the email is unknown."""
-    fieldnames, rows = _read_rows()
-    email = email.strip().lower()
-    for row in rows:
-        if row["email"].strip().lower() == email:
-            row["password_hash"] = password_hash
-            break
-    else:
-        return False
-
-    # Write to a temp file and swap it in, so a crash can't leave a half-written CSV.
-    path = users_csv_path()
-    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=fieldnames)
-            writer.writeheader()
-            writer.writerows(rows)
-        os.replace(tmp, path)
-    except BaseException:
-        os.unlink(tmp)
-        raise
+    with closing(get_connection()) as conn, conn:
+        row = conn.execute(
+            "SELECT usuario_id FROM usuarios WHERE lower(email) = lower(?)", (email.strip(),)
+        ).fetchone()
+        if row is None:
+            return False
+        conn.execute(
+            "UPDATE usuarios SET password_hash = ? WHERE usuario_id = ?",
+            (password_hash, row["usuario_id"]),
+        )
+        # The schema requires every write to be audited. This runs from the CLI,
+        # so there is no acting user; the hash itself is never logged.
+        conn.execute(
+            "INSERT INTO auditoria (tabla, registro_id, accion, usuario_id, valor_nuevo) "
+            "VALUES ('usuarios', ?, 'UPDATE', NULL, 'password_hash actualizado')",
+            (str(row["usuario_id"]),),
+        )
     return True

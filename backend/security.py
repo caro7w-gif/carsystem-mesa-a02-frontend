@@ -4,15 +4,11 @@ import os
 import secrets
 import warnings
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import jwt
-from dotenv import load_dotenv
 from pwdlib import PasswordHash
 
-# Load backend/.env no matter how the app or a script is started.
-# Variables already set in the environment take precedence.
-load_dotenv(Path(__file__).parent / ".env")
+import config  # noqa: F401  (loads backend/.env)
 
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
