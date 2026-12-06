@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from asistente.api import router as asistente_router
 from auth import router as auth_router
 from catalog import router as catalog_router
 from config import BACKEND_DIR, DB_PATH
@@ -18,6 +19,7 @@ if not DB_PATH.exists():
 app = FastAPI(title="CarSystem API")
 app.include_router(auth_router)
 app.include_router(catalog_router)
+app.include_router(asistente_router)
 app.include_router(build_router())
 
 

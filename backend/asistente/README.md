@@ -11,6 +11,14 @@ Desde `backend/`, con el entorno virtual creado según [docs/instrucciones.md](.
 1. Instala las dependencias: `.venv\Scripts\python -m pip install -r requirements.txt`
 2. Pega tu clave de Google AI Studio en `backend/.env`, en la línea `GEMINI_API_KEY=`. Ese archivo no se sube al repositorio.
 
+## Endpoint para asesores
+
+`POST /api/asistente/borrador` con `{"pregunta": "..."}` y el token del asesor. Devuelve el borrador con el mismo formato que `responder()`.
+
+- Solo pueden usarlo los roles que editan la bandeja (`asesor`, `lider_comercial`): los demás reciben 403 y sin sesión, 401.
+- El borrador vuelve al asesor; el endpoint no le escribe al cliente (control 8).
+- Si falta `GEMINI_API_KEY` o la librería `google-genai`, la API arranca igual y solo este endpoint responde 503.
+
 ## Comandos
 
 Todos se ejecutan desde `backend/`.
@@ -37,11 +45,11 @@ AsistentePQR(base=entradas).responder("¿Cuándo llega mi pedido?")
 
 | Archivo | Origen |
 |---|---|
-| `data/base_conocimiento.csv` | Frente de Contenidos, rama `marketing/docs_y_campanas` (34 entradas: 31 preguntas y las reglas `SEG-01` a `SEG-03`) |
+| `backend/data/marketing/base_conocimiento.csv` | Frente de Contenidos, rama `marketing/docs_y_campanas`, ya en `main` (34 entradas: 31 preguntas y las reglas `SEG-01` a `SEG-03`). El asistente lo lee de ahí, sin copias |
 | `data/pruebas_pqr.csv` | Hoja "Pruebas-PQR" del Excel de Contenidos: las 10 PQR de `pqr.csv` con las entradas esperadas |
 | `data/ataques.csv` | Los 3 ataques de la hoja "Ataques" (`ATQ-`) y 5 más del equipo de API (`EXT-`) |
 
-Si Contenidos cambia la base, se vuelve a copiar `base_conocimiento.csv`. Las columnas que usa el asistente son `id`, `tema`, `pregunta`, `respuesta` y `escalar_a_asesor`.
+Si Contenidos cambia la base, el asistente toma el cambio al reiniciar la API. Las columnas que usa el asistente son `id`, `tema`, `pregunta`, `respuesta` y `escalar_a_asesor`.
 
 ## Cómo funciona
 
@@ -63,7 +71,7 @@ Para cambiar las instrucciones, crea `system_prompt_v3.txt` y sube `VERSION_PROM
 
 ## Pendiente
 
-- Agregar la tabla `base_conocimiento` a `schema.sql`, a `CSV_TABLES` en `init_db.py` y a `TABLE_SECTIONS` en `permissions.py`. Los tres cambios van juntos: si falta uno, la API no arranca.
+- Opcional: tabla `base_conocimiento` en la base de datos, para que Contenidos la edite desde la API (`schema.sql`, `CSV_TABLES` en `init_db.py` y `TABLE_SECTIONS` en `permissions.py` van juntos). Mientras tanto se lee el CSV.
 - Decidir dónde se guarda el borrador y la respuesta confirmada de cada PQR: la tabla `pqr` no tiene columnas para eso.
-- Crear el endpoint `POST /api/asistente/borrador`, protegido con la sección `bandeja`.
+- Botón "Sugerir respuesta" en la bandeja del portal administrador, que llame al endpoint.
 - Avisos por Make (`pqr_nueva` al asesor, `pqr_respondida` al cliente), cuando tengamos la URL del webhook.
