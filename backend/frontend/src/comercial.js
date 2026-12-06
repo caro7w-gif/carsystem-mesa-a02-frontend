@@ -231,10 +231,14 @@ let toastT; const toast = (t, tone) => { const n = $('#toast'); if (!n) return; 
 const chip = (text, tone = '', extra = '') => el('span', {class:`chip ${tone ? 'chip-' + tone : ''} ${extra}`.trim()}, text);
 
 // ---------- Fotografía ilustrativa (SVG propio; cada propuesta define su estudio por CSS) ----------
+const GENERIC_IMG = 'src/img/producto-generico.jpg';
 function photo(sku, small) {
-  const p = bySku(sku); const box = el('div', {class:'ph' + (small ? ' ph-sm' : ''), role:'img', 'aria-label': `Imagen ilustrativa de ${p ? p.name : sku}`});
-  box.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true"><rect class="bg" width="200" height="140"/><ellipse class="sh" cx="100" cy="126" rx="62" ry="7"/>${ART[sku] ? ART[sku]() : ''}</svg>`;
-  if (!small) box.append(el('span', {class:'tag'}, 'Imagen ilustrativa'));
+  const p = bySku(sku); const box = el('div', {class:'ph' + (small ? ' ph-sm' : ''), role:'img', 'aria-label': `Imagen de ${p ? p.name : sku}`});
+  // p.imagen viene de inventario.imagen (/api/catalogo). Vacía o rota: imagen genérica.
+  const img = el('img', {src: (p && p.imagen) || GENERIC_IMG, alt:'', loading:'lazy'});
+  img.addEventListener('error', () => { if (!img.src.endsWith(GENERIC_IMG)) img.src = GENERIC_IMG; });
+  box.append(img);
+  if (!small && !(p && p.imagen)) box.append(el('span', {class:'tag'}, 'Imagen genérica'));
   return box;
 }
 function barcode(code) {
@@ -864,6 +868,19 @@ function renderHome() {
 }
 
 // ---------- Arranque ----------
+// Actualiza PRODUCTS con productos + inventario del backend. Sin backend se usan los datos locales.
+async function syncCatalog() {
+  try {
+    const res = await fetch('/api/catalogo', {cache:'no-store'});
+    if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+    for (const r of await res.json()) {
+      const p = bySku(r.sku); if (!p) continue;  // compatibilidad estructurada (fits) y sistema siguen en el front
+      Object.assign(p, {name: r.producto, price: r.precio_cop, brand: r.marca ?? p.brand, spec: r.especificacion ?? p.spec, compat: r.compatibilidad ?? p.compat,
+        warranty: r.garantia_meses ?? p.warranty, min: r.stock_minimo ?? p.min, repo: r.tiempo_reposicion_dias ?? p.repo, imagen: r.imagen || ''});
+    }
+    renderAll();
+  } catch (e) { console.warn('Catálogo del backend no disponible; se usan datos locales.', e); }
+}
 function renderAll() { renderUser(); renderHome(); renderCatalog(); renderTaller(); renderTracking(); renderWays(); renderFaq(); renderCartAll(); if (SKIN.render) SKIN.render(); }
 function bootCommerce() {
   load(); mountOverlays(); mountAssistant(); hydrateIcons();
@@ -878,7 +895,7 @@ function bootCommerce() {
   bindSimTime('#sim-time'); bindCatalogFilters(); bindQuickOrder(); bindTracking();
   if (state.user && state.user.vehicle) { const [b, m, y] = state.user.vehicle; Object.assign(F, {marca:b, modelo:m, anio:String(y)}); syncFinder(); }
   router(SKIN.views, (v) => { if (SKIN.onRoute) SKIN.onRoute(v); });
-  renderAll(); chatStart();
+  renderAll(); chatStart(); syncCatalog();
   if (activeCampaign) { location.hash = '#inicio'; requestQuote(); }
 }
 

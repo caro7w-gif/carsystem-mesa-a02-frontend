@@ -59,7 +59,8 @@ CREATE TABLE inventario (
     costo_promedio_cop      INTEGER CHECK (costo_promedio_cop >= 0),  -- clave para margen/ROI
     ultima_actualizacion_hoja TEXT,
     fecha_conteo_fisico     TEXT,
-    unidades_vendidas_jul_sep INTEGER CHECK (unidades_vendidas_jul_sep >= 0)
+    unidades_vendidas_jul_sep INTEGER CHECK (unidades_vendidas_jul_sep >= 0),
+    imagen                  TEXT              -- URL o ruta de la foto; vacío = imagen genérica en el portal
 );
 
 CREATE TABLE cotizaciones (

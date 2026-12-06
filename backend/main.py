@@ -3,6 +3,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from auth import router as auth_router
+from catalog import router as catalog_router
 from config import BACKEND_DIR, DB_PATH
 from crud import build_router
 from init_db import create_database
@@ -16,6 +17,7 @@ if not DB_PATH.exists():
 
 app = FastAPI(title="CarSystem API")
 app.include_router(auth_router)
+app.include_router(catalog_router)
 app.include_router(build_router())
 
 
