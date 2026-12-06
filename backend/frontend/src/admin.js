@@ -1,430 +1,43 @@
+'use strict';
+// ===== Carsystem · Portal administrativo (datos en vivo) =====
+// Everything shown here comes from the FastAPI backend (/api/<tabla> and
+// /api/views/<vista>). Views and panels appear only when the user's role has
+// the rol_permiso section that the backend checks for that resource.
 
-// ===== Datos originales del prototipo V1.2 (sin cambios) =====
-// Número oficial, con código de país, sin + ni espacios. No inventar.
-const CONFIG = Object.freeze({ whatsapp: '' });
-
-// ---------- Datos del expediente (PRD-01 + INV-01) ----------
-const PRODUCTS = [
-  {sku:'FR-101', name:'Pastillas de freno delanteras', cat:'Frenos', price:128000, brand:'Frenotec', spec:'Juego x4 · semimetálico · con sensor acústico', warranty:6, stock:12, min:15, repo:3,
-   fits:[['Mazda','2',2015,2020],['Mazda','3',2014,2019],['Mazda','CX-30',2020,2022]], compat:'Mazda 3 (2014–2019); Mazda 2 (2015–2020); CX-30 (2020–2022)'},
-  {sku:'FR-102', name:'Disco de freno ventilado', cat:'Frenos', price:198000, brand:'Frenotec', spec:'Unidad · 259 mm · ventilado', warranty:6, stock:9, min:6, repo:5,
-   fits:[['Renault','Logan',2013,2020],['Renault','Sandero',2013,2020],['Renault','Duster',2012,2019]], compat:'Renault Logan y Sandero (2013–2020); Duster 4x2 (2012–2019)'},
-  {sku:'MO-201', name:'Filtro de aceite', cat:'Filtros', price:42000, brand:'Filtrex', spec:'Rosca 3/4-16 · válvula antidrenaje', warranty:3, stock:18, min:20, repo:7,
-   fits:[['Chevrolet','Spark',2008,2021],['Chevrolet','Sail',2011,2019],['Chevrolet','Aveo',2008,2017],['Renault','Logan',2010,2022],['Renault','Sandero',2010,2022],['Renault','Duster',2012,2022]], compat:'Chevrolet Spark, Sail y Aveo; Renault 1.4/1.6 (rosca 3/4-16 UNF)'},
-  {sku:'MO-202', name:'Kit de distribución', cat:'Motor', price:420000, brand:'Motrix', spec:'Correa + tensor + polea guía', warranty:12, stock:8, min:4, repo:7,
-   fits:[['Chevrolet','Sail',2011,2019],['Chevrolet','Aveo',2008,2017]], compat:'Chevrolet Sail 1.4 (2011–2019); Aveo 1.4/1.6 (2008–2017)'},
-  {sku:'SU-301', name:'Amortiguador delantero', cat:'Suspensión', price:286000, brand:'Suspentec', spec:'Delantero · aplica ambos lados', warranty:6, stock:11, min:8, repo:5,
-   fits:[['Renault','Sandero',2012,2019],['Renault','Logan',2012,2019]], compat:'Renault Sandero y Logan (2012–2019)'},
-  {sku:'SU-302', name:'Rótula de dirección', cat:'Suspensión', price:98000, brand:'Suspentec', spec:'Unidad', warranty:6, stock:10, min:8, repo:5,
-   fits:[['Chevrolet','Spark GT',2011,2021],['Chevrolet','Beat',2011,2021]], compat:'Chevrolet Spark GT y Beat (2011–2021)'},
-  {sku:'EL-401', name:'Batería 12V 60Ah', cat:'Eléctrico', price:385000, brand:'Voltra', spec:'Polaridad y borne según vehículo', warranty:12, stock:7, min:8, repo:3,
-   fits:'confirmar', compat:'Varios modelos · polaridad y borne según vehículo: confirmar con asesor'},
-  {sku:'EL-402', name:'Alternador', cat:'Eléctrico', price:690000, brand:'Voltra', spec:'Conector de 3 pines', warranty:6, stock:5, min:2, repo:10,
-   fits:[['Chevrolet','Sail',2013,2019]], compat:'Chevrolet Sail 1.4 (2013–2019) · conector de 3 pines'},
-  {sku:'RE-501', name:'Radiador', cat:'Refrigeración', price:475000, brand:'Termik', spec:'Transmisión mecánica', warranty:6, stock:6, min:4, repo:7,
-   fits:[['Chevrolet','Spark GT',2011,2020],['Chevrolet','Beat',2011,2020]], compat:'Chevrolet Spark GT y Beat (2011–2020) · transmisión mecánica'},
-  {sku:'RE-502', name:'Termostato', cat:'Refrigeración', price:76000, brand:'Termik', spec:'Motor K4M 1.6 16V', warranty:6, stock:12, min:10, repo:7,
-   fits:[['Renault','Logan',2010,2022],['Renault','Sandero',2010,2022],['Renault','Duster',2012,2022]], compat:'Renault motor K4M 1.6 16V'},
-  {sku:'FI-601', name:'Filtro de aire', cat:'Filtros', price:59000, brand:'Filtrex', spec:'Panel plisado', warranty:3, stock:15, min:15, repo:7,
-   fits:[['Renault','Logan',2010,2022],['Renault','Sandero',2010,2022],['Renault','Duster',2012,2022]], compat:'Renault Logan, Sandero y Duster 1.6'},
-  {sku:'FI-602', name:'Filtro de combustible', cat:'Filtros', price:67000, brand:'Filtrex', spec:'Filtro en línea', warranty:3, stock:14, min:10, repo:7,
-   fits:[['Chevrolet','Sail',2011,2019],['Chevrolet','Aveo',2008,2017]], compat:'Chevrolet Sail y Aveo · filtro en línea'},
-];
-const VEHICLES = {Chevrolet:['Aveo','Beat','Sail','Spark','Spark GT'], Kia:['Picanto'], Mazda:['2','3','CX-30'], Nissan:['March'], Renault:['Duster','Logan','Sandero'], Toyota:['Hilux']};
-const CLIENTS = {
-  C001:{name:'Taller Demo A', seg:'Taller', city:'Medellín · Belén', veh:'Mecánica general · Mazda, Chevrolet, Renault', pay:'Crédito 30 días', auth:true},
-  C002:{name:'Taller Demo B', seg:'Taller', city:'Bello · Niquía', veh:'Frenos y suspensión', pay:'Contado', auth:false},
-  C004:{name:'Taller Demo C', seg:'Taller', city:'Itagüí · Santa María', veh:'Mecánica general y sincronización', pay:'Crédito 15 días', auth:true},
-  C005:{name:'Taller Demo D', seg:'Taller', city:'Envigado · Centro', veh:'Diagnóstico electrónico y motor', pay:'Crédito 30 días', auth:true},
-  C006:{name:'Cliente Demo A', seg:'Particular', city:'Medellín · Laureles', veh:'Renault Sandero 2016', pay:'Contado', auth:false},
-  C009:{name:'Cliente Demo B', seg:'Particular', city:'Medellín · Manrique', veh:'Renault Logan 2015', pay:'Contado', auth:false},
-  C010:{name:'Cliente Demo C', seg:'Particular', city:'Itagüí · Ditaires', veh:'Mazda 2 2020', pay:'Contado', auth:true},
-  C011:{name:'Taller Demo E', seg:'Taller', city:'Medellín · Guayabal', veh:'Servicio 24 horas · grúa y mecánica rápida', pay:'Contado', auth:true},
-};
-const DEMO_USERS = {
-  'taller@example.invalid': {type:'taller', client:'C001', name:'Taller Demo A', contact:'Contacto Demo A', credit:true, limit:5000000, used:1680000},
-  'cliente@example.invalid': {type:'particular', client:'C010', name:'Cliente Demo C', contact:'Contacto Demo C', vehicle:['Mazda','2',2020]},
-};
-const DEMO_CODE = '482193';
-// Historial ilustrativo de ventas de Taller Demo A (VTA-01)
-const SEED_ORDERS = [
-  {id:'V035', client:'C001', date:'23 sep 2026', lines:[{sku:'MO-202', qty:4}], total:1680000, status:3, pay:'Crédito 30 días', channel:'Histórico'},
-  {id:'V007', client:'C001', date:'17 ago 2026', lines:[{sku:'RE-501', qty:2}], total:950000, status:3, pay:'Crédito 30 días', channel:'Histórico'},
-  {id:'V034', client:'C001', date:'24 jul 2026', lines:[{sku:'MO-201', qty:4}], total:168000, status:3, pay:'Crédito 30 días', channel:'Histórico'},
-  {id:'V010', client:'C001', date:'15 jul 2026', lines:[{sku:'FI-601', qty:3}], total:177000, status:3, pay:'Crédito 30 días', channel:'Histórico'},
-];
-const CAMPAIGNS = {'CMP-01':'Vacaciones: revisa tus frenos','CMP-02':'Lluvias: baterías','CMP-03':'Descuentos por volumen para talleres','CMP-04':'Perfil de Google','CMP-05':'Contenido orgánico'};
-const SEED = [
-  {id:'S-101', ch:'WhatsApp', client:'C004', origin:'Difusión WhatsApp talleres', cmp:'CMP-03', motive:'Solicitud de cotización', arrived:8*60+52, sku:'FI-602', qty:4, msgs:['Buenos días, necesito 4 filtros de combustible para Sail. ¿Me los mandan en la ruta de las 10?']},
-  {id:'S-102', ch:'Instagram', client:null, origin:'Pauta Instagram', cmp:'CMP-02', motive:'Consulta de compatibilidad', arrived:-(2*60+20), sku:'EL-401', qty:1, veh:'Kia Picanto 2019', msgs:['Hola, ¿qué batería le sirve a un Picanto 2019? ¿Precio?'], night:true},
-  {id:'S-103', ch:'WhatsApp', client:'C006', origin:'Pauta Instagram', cmp:'CMP-01', motive:'Solicitud de cotización', arrived:-(2*60+1), sku:'FR-102', qty:2, msgs:['Buenas noches. Vi la publicación de frenos. ¿Discos para Sandero 2016? Los necesito mañana.'], night:true},
-  {id:'S-104', ch:'Teléfono', client:'C001', origin:'Cliente recurrente', cmp:null, motive:'Consulta de disponibilidad', arrived:8*60+31, sku:'FR-101', qty:6, msgs:['Llamada: Contacto Demo A pregunta si hay 6 juegos de pastillas para Mazda 3. Tiene un carro en el elevador.']},
-  {id:'S-105', ch:'Facebook', client:null, origin:'No registrado', cmp:null, motive:'Consulta de precio', arrived:9*60+5, sku:'MO-202', qty:1, veh:'Chevrolet Sail 2015', msgs:['¿Cuánto vale el kit de repartición para Sail 2015?']},
-  {id:'S-106', ch:'WhatsApp', client:'C010', origin:'Perfil de Google', cmp:'CMP-04', motive:'Solicitud de cotización', arrived:7*60+58, sku:'FR-101', qty:1, msgs:['Hola, me suenan los frenos del Mazda 2. ¿Tienen pastillas delanteras?']},
-  {id:'S-107', ch:'Correo', client:'C005', origin:'Cliente recurrente', cmp:null, motive:'Solicitud de cotización', arrived:8*60+10, sku:'RE-501', qty:1, msgs:['Cotización: 1 radiador Spark GT mecánico. Factura a nombre de Taller Demo D.']},
-  {id:'S-108', ch:'Mostrador', client:'C011', origin:'Cliente recurrente', cmp:null, motive:'Solicitud de cotización', arrived:9*60+10, sku:'SU-301', qty:2, msgs:['Mostrador: piden 2 amortiguadores delanteros Logan 2014, pagan de contado.']},
-];
-const LOSS = ['Precio','Compró a competidor','Respuesta tardía','Sin seguimiento','Sin disponibilidad','Otro'];
-const SLA = 60, VOL_QTY = 4, VOL_DISC = 0.05, SHIP_PART = 8000;
-const BASE = {conv:45.8, fast:18.8, attr:22.6, ident:74.0};
-const ADVISORS = ['Asesor Demo A', 'Asesor Demo B'];
-const FAQ = [
-  {
-    "t": "Cotizaciones",
-    "q": "¿Cómo pido una cotización?",
-    "a": [
-      "Desde el botón Pedir cotización, con el repuesto y la marca, modelo y año."
-    ]
-  },
-  {
-    "t": "Cotizaciones",
-    "q": "¿Cuánto tardan en responder?",
-    "a": [
-      "Meta del piloto: máximo 60 minutos en horario de atención."
-    ]
-  },
-  {
-    "t": "Cotizaciones",
-    "q": "¿Qué pasa si escribo fuera de horario?",
-    "a": [
-      "La solicitud se registra para el siguiente día hábil en la demo."
-    ]
-  },
-  {
-    "t": "Compatibilidad",
-    "q": "¿Cómo sé si el repuesto le sirve a mi carro?",
-    "a": [
-      "Se verifican marca, modelo y año antes de cotizar."
-    ]
-  },
-  {
-    "t": "Cotizaciones",
-    "q": "¿El producto cotizado queda reservado?",
-    "a": [
-      "En la demo pasa a En proceso de venta. Vigencia pendiente de confirmación."
-    ]
-  },
-  {
-    "t": "Pagos",
-    "q": "¿Qué medios de pago reciben?",
-    "a": [
-      "Por confirmar. Los pagos de esta versión son simulados."
-    ]
-  },
-  {
-    "t": "Entregas",
-    "q": "¿Hacen domicilios?",
-    "a": [
-      "Cobertura y valor sujetos a confirmación."
-    ]
-  },
-  {
-    "t": "Entregas",
-    "q": "¿Cuándo llega mi pedido?",
-    "a": [
-      "Depende de la ruta. Horarios y cobertura por validar."
-    ]
-  },
-  {
-    "t": "Garantías y devoluciones",
-    "q": "¿Tienen garantía?",
-    "a": [
-      "Condiciones y plazo pendientes de validación."
-    ]
-  },
-  {
-    "t": "Garantías y devoluciones",
-    "q": "¿Puedo cambiar o devolver un producto?",
-    "a": [
-      "Condiciones de cambio y devolución por definir."
-    ]
-  },
-  {
-    "t": "Cotizaciones",
-    "q": "¿Cuánto cuesta el repuesto?",
-    "a": [
-      "Depende de la referencia y del vehículo. Precio y disponibilidad se confirman al cotizar."
-    ]
-  },
-  {
-    "t": "Entregas",
-    "q": "¿Cómo sé en qué estado va mi pedido?",
-    "a": [
-      "La demo muestra confirmación, reparto y entrega."
-    ]
-  },
-  {
-    "t": "Crédito",
-    "q": "¿Hay precio por volumen para talleres?",
-    "a": [
-      "Escalas y condiciones por confirmar; la demo incluye una propuesta."
-    ]
-  },
-  {
-    "t": "Crédito",
-    "q": "¿Puedo comprar a crédito?",
-    "a": [
-      "Para talleres aprobados, sujeto a cupo y condiciones por validar."
-    ]
-  },
-  {
-    "t": "Pagos",
-    "q": "¿Puedo pagar en línea o volver a pedir lo mismo?",
-    "a": [
-      "El pago y la repetición de pedidos se pueden simular; los medios reales están pendientes."
-    ]
-  }
-];
-
-
-const zig = (x0, x1, yA, yB, step) => { const pts = []; for (let x = x0, i = 0; x <= x1; x += step, i++) pts.push(`${x},${i % 2 ? yB : yA}`); return pts.join(' '); };
-const ART = {
-  'FR-101': () => `<g transform="translate(0,-10)"><path class="d" d="M42 52 Q100 22 158 52 L153 66 Q100 40 47 66 Z"/><path class="m" d="M52 64 Q100 42 148 64 L142 84 Q100 66 58 84 Z"/></g><g transform="translate(0,28)"><path class="d" d="M42 52 Q100 22 158 52 L153 66 Q100 40 47 66 Z"/><path class="m" d="M52 64 Q100 42 148 64 L142 84 Q100 66 58 84 Z"/></g><rect class="a" x="146" y="46" width="14" height="6" rx="3"/>`,
-  'FR-102': () => `<circle class="m" cx="100" cy="66" r="50"/><circle class="s" cx="100" cy="66" r="37" stroke-width="10" stroke-dasharray="3 8"/><circle class="d" cx="100" cy="66" r="22"/><circle class="m" cx="100" cy="66" r="8"/>${[0,72,144,216,288].map((a) => `<circle class="bg" cx="${(100 + 15 * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(66 + 15 * Math.sin(a * Math.PI / 180)).toFixed(1)}" r="2.6"/>`).join('')}`,
-  'MO-201': () => `<rect class="m" x="68" y="36" width="64" height="80" rx="9"/>${[78,90,102,114,126].map((x) => `<rect class="d" x="${x - 2}" y="58" width="3" height="54" rx="1.5" opacity=".35"/>`).join('')}<rect class="a" x="68" y="44" width="64" height="12"/><ellipse class="d" cx="100" cy="36" rx="32" ry="7"/><rect class="bg" x="82" y="72" width="36" height="22" rx="3" opacity=".85"/>`,
-  'MO-202': () => `<rect class="s" x="38" y="32" width="124" height="74" rx="37" stroke-width="10"/><rect class="sm" x="38" y="32" width="124" height="74" rx="37" stroke-width="4" stroke-dasharray="3 3"/><circle class="m" cx="75" cy="69" r="25"/><circle class="d" cx="75" cy="69" r="9"/><circle class="a" cx="133" cy="69" r="14"/><circle class="d" cx="133" cy="69" r="5"/>`,
-  'SU-301': () => `<ellipse class="d" cx="100" cy="22" rx="24" ry="6"/><rect class="m" x="96" y="22" width="8" height="40" rx="2"/><rect class="d" x="87" y="60" width="26" height="50" rx="5"/><polyline class="sa" stroke-width="5" points="76,32 124,40 76,48 124,56 76,64 124,72 76,80 124,88"/><circle class="m" cx="100" cy="114" r="7"/><circle class="bg" cx="100" cy="114" r="3"/>`,
-  'SU-302': () => `<rect class="m" x="26" y="76" width="50" height="14" rx="7"/><rect class="d" x="60" y="70" width="62" height="26" rx="13"/><ellipse class="d" cx="122" cy="58" rx="15" ry="8"/><circle class="m" cx="122" cy="72" r="17"/><rect class="m" x="117" y="24" width="10" height="34" rx="2"/>${[30,36,42,48].map((y) => `<rect class="d" x="117" y="${y}" width="10" height="1.6" opacity=".6"/>`).join('')}`,
-  'EL-401': () => `<rect class="m" x="62" y="26" width="16" height="14" rx="2"/><rect class="m" x="122" y="26" width="16" height="14" rx="2"/><rect class="d" x="48" y="38" width="104" height="78" rx="7"/><rect class="m" x="48" y="38" width="104" height="12" rx="5"/><rect class="a" x="62" y="62" width="76" height="34" rx="5"/><text class="t" x="100" y="85" text-anchor="middle">12V</text>`,
-  'EL-402': () => `<rect class="d" x="124" y="34" width="30" height="12" rx="6"/><rect class="d" x="44" y="88" width="30" height="12" rx="6"/><circle class="m" cx="96" cy="68" r="42"/><circle class="s" cx="96" cy="68" r="31" stroke-width="7" stroke-dasharray="4 5"/><circle class="d" cx="96" cy="68" r="13"/><circle class="a" cx="96" cy="68" r="6"/><rect class="a" x="58" y="30" width="18" height="10" rx="2"/>`,
-  'RE-501': () => `<rect class="d" x="38" y="28" width="124" height="90" rx="5"/><rect class="m" x="47" y="37" width="106" height="72"/><line class="s" x1="47" y1="73" x2="153" y2="73" stroke-width="72" stroke-dasharray="1.6 4"/><circle class="a" cx="150" cy="28" r="8"/><rect class="d" x="160" y="46" width="16" height="11" rx="4"/><rect class="d" x="24" y="90" width="16" height="11" rx="4"/>`,
-  'RE-502': () => `<ellipse class="d" cx="100" cy="74" rx="48" ry="14"/><ellipse class="m" cx="100" cy="70" rx="48" ry="14"/><rect class="m" x="84" y="40" width="32" height="30"/><ellipse class="a" cx="100" cy="40" rx="20" ry="6"/><polyline class="sa" stroke-width="4" points="88,86 112,92 88,98 112,104 88,110"/>`,
-  'FI-601': () => `<rect class="d" x="32" y="38" width="136" height="70" rx="10"/><rect class="m" x="40" y="46" width="120" height="54" rx="4"/><polyline class="s" stroke-width="2" points="${zig(42, 158, 48, 98, 6)}"/><rect class="a" x="32" y="38" width="22" height="70" rx="10" opacity=".9"/>`,
-  'FI-602': () => `<rect class="d" x="40" y="62" width="30" height="14" rx="5"/><rect class="d" x="130" y="62" width="30" height="14" rx="5"/><rect class="m" x="66" y="48" width="68" height="42" rx="18"/><rect class="a" x="92" y="48" width="16" height="42"/><path class="sa" stroke-width="4" d="M78 106 H122 M113 99 L122 106 L113 113"/>`,
-};
-
-// ===== Núcleo común Carsystem (estado, reglas, inventario por unidad) =====
-// Mantiene las reglas del prototipo V1.2. Solo cambia la presentación.
-// replaceChildren nativo escribe "null" si recibe null: se filtran los vacíos (error visible en V1.2).
+// ---------- Utilidades de DOM y formato ----------
+// replaceChildren nativo escribe "null" si recibe null: se filtran los vacíos.
 const _rc = Element.prototype.replaceChildren; Element.prototype.replaceChildren = function (...k) { return _rc.apply(this, k.flat().filter((x) => x !== null && x !== undefined && x !== false)); };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') n.className = v; else if (k === 'html') n.innerHTML = v; else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) { if (c === null || c === undefined || c === false) continue; n.append(c.nodeType ? c : document.createTextNode(String(c))); } return n; };
-const cop = (v) => '$' + Math.round(v).toLocaleString('es-CO');
-const pct = (v) => (Math.round(v * 10) / 10).toLocaleString('es-CO', {minimumFractionDigits: 1}) + ' %';
-const bySku = (s) => PRODUCTS.find((p) => p.sku === s);
+const cop = (v) => v === null || v === undefined ? '—' : '$' + Math.round(v).toLocaleString('es-CO');
+const num = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('es-CO', {maximumFractionDigits: d});
+const pct = (v) => v === null || v === undefined ? '—' : (Math.round(v * 10) / 10).toLocaleString('es-CO', {minimumFractionDigits: 1}) + ' %';
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const fmtDate = (s) => { if (!s) return '—'; const [y, m, d] = s.slice(0, 10).split('-').map(Number); return d ? `${d} ${MONTHS[m - 1]} ${y}` : s; };
+const monthLabel = (ym) => { const [y, m] = ym.split('-').map(Number); return `${MONTHS[m - 1]} ${String(y).slice(2)}`; };
+const median = (xs) => { if (!xs.length) return null; const s = xs.slice().sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+const countBy = (rows, f) => rows.reduce((m, r) => { const k = f(r); m[k] = (m[k] || 0) + 1; return m; }, {});
+const today = () => new Date().toISOString().slice(0, 10);
 const ICON = {
-  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', cart:'<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
-  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', chat:'<path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.9A8 8 0 1 1 21 12z"/>',
-  wa:'<path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6L3 21z"/><path d="M9 10c.5 2 2 3.5 4 4l1.2-1.2 2 .8-.5 2c-3.6 0-7.5-3.9-7.5-7.5l2-.5.8 2L9 10z"/>',
-  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
-  truck:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>', box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', megaphone:'<path d="M3 10v4h3l7 4V6L6 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
   inbox:'<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/>', doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  lock:'<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', barcode:'<path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/>', follow:'<path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/>',
-  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', megaphone:'<path d="M3 10v4h3l7 4V6L6 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>', check:'<path d="m5 12 5 5 9-11"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
-  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>', shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>', star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-  filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>', bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
-  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>', reserve:'<path d="M6 3h12v18l-6-4-6 4z"/>', car:'<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/>',
+  follow:'<path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/>', box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', lock:'<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
 };
 const icon = (name, size = 18) => { const s = el('span', {class:'ico', 'aria-hidden':'true'}); s.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[name] || ''}</svg>`; return s; };
-
-// ---------- Tiempo simulado y reglas de atención ----------
-const SIM_TIMES = [['9:15', 'Lun 9 nov · 9:15 a. m.'], ['13:50', 'Lun 9 nov · 1:50 p. m.'], ['21:40', 'Lun 9 nov · 9:40 p. m. (cerrado)']];
-let nowMin = 9 * 60 + 15;
-const isOpen = () => nowMin >= 8 * 60 && nowMin < 18 * 60;
-const hhmm = (m) => { const d = ((m % 1440) + 1440) % 1440, h = Math.floor(d / 60), mm = String(d % 60).padStart(2, '0'); return `${((h + 11) % 12) + 1}:${mm} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
-const route = () => nowMin < 9 * 60 + 15 ? 'ruta de las 10:00 a. m. de hoy' : nowMin < 14 * 60 ? 'ruta de las 3:00 p. m. de hoy' : 'ruta de las 10:00 a. m. de mañana';
-const stockState = (p) => { const n = avail(p.sku); return n === 0 ? ['Agotado', 'bad'] : n <= p.min ? [`Pocas unidades (${n})`, 'warn'] : [`Disponible (${n})`, 'ok']; };
-const fitsVehicle = (p, marca, modelo, anio) => { if (p.fits === 'confirmar') return 'confirmar'; return p.fits.some(([b, m, a, z]) => b === marca && m === modelo && (!anio || (anio >= a && anio <= z))); };
+const chip = (text, tone = '') => el('span', {class:`chip ${tone ? 'chip-' + tone : ''}`.trim()}, text);
+const empty = (text) => el('p', {class:'muted small'}, text);
 let toastT; const toast = (t, tone) => { const n = $('#toast'); if (!n) return; n.textContent = t; n.dataset.tone = tone || ''; n.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { n.hidden = true; }, 3600); };
-const chip = (text, tone = '', extra = '') => el('span', {class:`chip ${tone ? 'chip-' + tone : ''} ${extra}`.trim()}, text);
-
-// ---------- Fotografía ilustrativa (SVG propio; cada propuesta define su estudio por CSS) ----------
-function photo(sku, small) {
-  const p = bySku(sku); const box = el('div', {class:'ph' + (small ? ' ph-sm' : ''), role:'img', 'aria-label': `Imagen ilustrativa de ${p ? p.name : sku}`});
-  box.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true"><rect class="bg" width="200" height="140"/><ellipse class="sh" cx="100" cy="126" rx="62" ry="7"/>${ART[sku] ? ART[sku]() : ''}</svg>`;
-  if (!small) box.append(el('span', {class:'tag'}, 'Imagen ilustrativa'));
-  return box;
-}
-function barcode(code) {
-  let x = 10, bars = '';
-  const bar = (w) => { bars += `<rect x="${x}" y="4" width="${w}" height="48"/>`; x += w; };
-  const gap = (w) => { x += w; };
-  bar(2); gap(1); bar(1); gap(1);
-  for (const ch of code) { const n = ch.charCodeAt(0) * 7 + 13; for (let k = 0; k < 3; k++) { bar(((n >> (k * 2)) & 3) % 3 + 1); gap(((n >> (k * 2 + 1)) & 1) + 1); } }
-  bar(2); gap(1); bar(1); gap(1); bar(2);
-  return `<svg viewBox="0 0 ${x + 10} 56" preserveAspectRatio="none" aria-hidden="true"><g fill="#111">${bars}</g></svg>`;
-}
-
-// ---------- Estado ----------
-Object.assign(CAMPAIGNS, {'WA-TALLER-DIFUSION':'Difusión WhatsApp talleres','IG-PART-FRENOS':'Pauta Instagram frenos','GG-TODOS-PERFIL':'Perfil de Google'});
-const ST = ['Disponible', 'En proceso de venta', 'Vendido', 'En reparto', 'Recibido'];
-// Colores de estado dentro de la paleta corporativa (el V1.2 usaba un morado externo para "En reparto").
-const ST_TONE = {'Disponible':'ok', 'En proceso de venta':'warn', 'Vendido':'navy', 'En reparto':'steel', 'Recibido':'mute'};
-const ST_NOTE = {'Disponible':'En bodega, listo para vender', 'En proceso de venta':'Reservado por una cotización', 'Vendido':'Venta concretada, por entregar', 'En reparto':'Entregado al transportador', 'Recibido':'Con soporte de entrega'};
-const FROM = {'En proceso de venta':['Disponible'], 'Vendido':['En proceso de venta', 'Disponible'], 'En reparto':['Vendido'], 'Recibido':['En reparto'], 'Disponible':['En proceso de venta']};
-const STAGES = ['Pagado', 'En alistamiento', 'En ruta', 'Entregado'];
-
-let state, serial;
-function freshState() {
-  state = {
-    items: SEED.map((s) => ({...s, msgs: s.msgs.map((t) => ({from:'cliente', t})), status:'Nueva', respondedAt:null, quote:null, result:null, loss:null, autoAck: !!s.night})),
-    orders: SEED_ORDERS.map((o) => ({...o, lines: o.lines.map((l) => ({...l}))})), units: [], cart: [], user: null, credit: {},
-  };
-  serial = {}; nowMin = 9 * 60 + 15;
-  PRODUCTS.forEach((p) => { for (let i = 0; i < p.stock; i++) newUnit(p.sku, 'Conteo físico'); });
-  // Ejemplos del V1.2 para que se vean los cinco estados
-  moveUnits('FR-102', 2, 'En proceso de venta', 'S-103', 'Cotización enviada');
-  moveUnits('FI-602', 4, 'Vendido', 'V-M118', 'Venta en mostrador · Taller Demo C');
-  moveUnits('RE-501', 1, 'Vendido', 'V-M117', 'Venta · Taller Demo D'); moveUnits('RE-501', 1, 'En reparto', 'V-M117', 'Despacho', {extra:{carrier:'Ruta 10:00 a. m.'}});
-  moveUnits('MO-202', 2, 'Vendido', 'V-M115', 'Venta · Taller Demo A'); moveUnits('MO-202', 2, 'En reparto', 'V-M115', 'Despacho', {extra:{carrier:'Ruta 3:00 p. m.'}}); moveUnits('MO-202', 2, 'Recibido', 'V-M115', 'Entrega', {extra:{soporte:'Guía RT-0412 · firma de Contacto Demo A'}});
-}
-const stamp = () => `9 nov · ${hhmm(nowMin)}`;
-function newUnit(sku, by) { serial[sku] = (serial[sku] || 0) + 1; const u = {code:`${sku}-${String(serial[sku]).padStart(4, '0')}`, sku, status:'Disponible', ref:null, hist:[{t: by === 'Conteo físico' ? '30 sep' : stamp(), s:'Disponible', by}]}; state.units.push(u); return u; }
-const avail = (sku) => state.units.filter((u) => u.sku === sku && u.status === 'Disponible').length;
-const unitsBy = (sku, status, ref) => state.units.filter((u) => u.sku === sku && u.status === status && (ref === undefined || u.ref === ref));
-function setStatus(u, to, ref, by, extra = {}) { u.status = to; u.ref = to === 'Disponible' ? null : (ref ?? u.ref); Object.assign(u, extra); u.hist.push({t: stamp(), s: to, by: by + (u.ref ? ` · ${u.ref}` : '') + (extra.soporte ? ` · ${extra.soporte}` : '') + (extra.carrier ? ` · ${extra.carrier}` : '')}); }
-function moveUnits(sku, qty, to, ref, by, opts = {}) {
-  const froms = opts.from ? [opts.from] : FROM[to], matchRef = opts.ref ?? ref;
-  const ok = (u) => u.sku === sku && froms.includes(u.status) && (u.status === 'Disponible' || (matchRef ? u.ref === matchRef : u.status !== 'En proceso de venta'));
-  const pick = state.units.filter(ok).sort((a, b) => froms.indexOf(a.status) - froms.indexOf(b.status)).slice(0, qty);
-  pick.forEach((u) => setStatus(u, to, ref, by, opts.extra || {}));
-  return pick.length;
-}
-
-// ---------- Persistencia de la demo (solo en este navegador) ----------
-// Si los dos portales se abren desde la misma carpeta, comparten la demo: una cotización del
-// portal comercial aparece en la bandeja del administrativo. En Artifacts cada página va por separado.
-const STORE = 'carsystem-demo-v2';
-const App = { render: () => {}, area: 'public' };
-function save() { try { localStorage.setItem(STORE, JSON.stringify({v:2, nowMin, serial, items: state.items, orders: state.orders, units: state.units, cart: state.cart, user: state.user, credit: state.credit})); } catch (e) { /* almacenamiento no disponible: la demo sigue en memoria */ } }
-function load() {
-  freshState();
-  try { const raw = localStorage.getItem(STORE); if (!raw) return; const d = JSON.parse(raw); if (d.v !== 2) return; Object.assign(state, {items:d.items, orders:d.orders, units:d.units, cart:d.cart || [], user:d.user || null, credit:d.credit || {}}); serial = d.serial || serial; nowMin = d.nowMin ?? nowMin; } catch (e) { freshState(); }
-}
-function commit() { save(); App.render(); }
-function resetDemo() { try { localStorage.removeItem(STORE); } catch (e) {} freshState(); save(); App.render(); toast('Demo reiniciada con los datos originales.'); }
-window.addEventListener('storage', (e) => { if (e.key === STORE) { const keepCart = state.cart, keepUser = state.user; load(); if (App.area === 'public') { state.cart = keepCart; state.user = keepUser; } App.render(); } });
-
-// ---------- Precios (reglas del piloto) ----------
-const isTaller = () => state.user && state.user.type === 'taller';
-const unitPrice = (p, qty, taller = isTaller()) => taller && qty >= VOL_QTY ? Math.round(p.price * (1 - VOL_DISC)) : p.price;
-function totals(lines = state.cart) {
-  const sub = lines.reduce((s, l) => s + unitPrice(bySku(l.sku), l.qty) * l.qty, 0), list = lines.reduce((s, l) => s + bySku(l.sku).price * l.qty, 0);
-  const ship = lines.length ? (isTaller() ? 0 : SHIP_PART) : 0;
-  return {sub, save: list - sub, ship, total: sub + ship};
-}
-const creditUsed = (u) => u ? (state.credit[u.email] ?? u.used ?? 0) : 0;
-
-// ---------- Pedidos ----------
-function advanceOrder(o) {
-  o.status = Math.min(3, o.status + 1);
-  if (o.status === 2) o.lines.forEach((l) => moveUnits(l.sku, l.qty, 'En reparto', o.id, 'Despacho', {extra:{carrier: o.route ? o.route.replace('ruta de las ', 'Ruta ') : 'Ruta'}}));
-  if (o.status === 3) o.lines.forEach((l) => moveUnits(l.sku, l.qty, 'Recibido', o.id, 'Entrega', {extra:{soporte:`Firma digital del cliente · guía ${o.id}-G`}}));
-  toast(`Pedido ${o.id}: ${STAGES[o.status]}. ${o.status >= 2 ? 'Inventario actualizado. ' : ''}Aviso al cliente por WhatsApp (simulado).`);
-  commit();
-}
-function tracker(o) { return el('ol', {class:'track', 'aria-label':`Estado: ${STAGES[o.status]}`}, ...STAGES.map((s, i) => el('li', {class: i < o.status ? 'done' : i === o.status ? 'on' : ''}, el('i', {}), el('span', {}, s)))); }
-
-// ---------- Solicitudes y tiempos de respuesta ----------
-const waited = (it) => (it.respondedAt ?? nowMin) - Math.max(it.arrived, it.night || it.arrived < 8 * 60 ? 8 * 60 : it.arrived);
-const whoOf = (it) => it.client ? CLIENTS[it.client].name : it.who || 'Cliente sin identificar';
-const visible = () => state.items.filter((it) => it.arrived <= nowMin || it.night);
-function slaInfo(it) {
-  if (it.status === 'Pedido') return {text:'Pagado · alistar', tone:'ok', key:'pedido'};
-  if (it.status !== 'Nueva') { const w = waited(it); return {text:`Respondida en ${w} min`, tone: w <= SLA ? 'ok' : 'bad', key:'resp', w}; }
-  if (it.arrived > nowMin) return null;
-  if (!isOpen() && (it.night || it.arrived >= 18 * 60 || it.arrived < 8 * 60 || it.autoAck)) return {text:'Acuse automático enviado', tone:'steel', key:'ack'};
-  const w = Math.max(0, waited(it)), tone = w < SLA / 2 ? 'ok' : w <= SLA ? 'warn' : 'bad';
-  return {text: w <= SLA ? `${SLA - w} min para la meta` : `Vencida hace ${w - SLA} min`, tone, key: tone === 'ok' ? 'ontime' : tone === 'warn' ? 'due' : 'late', w};
-}
-const slaChip = (it) => { const s = slaInfo(it); return s ? chip(s.text, s.tone) : null; };
-function kpis() {
-  const resp = state.items.filter((i) => i.respondedAt !== null), fast = resp.filter((i) => waited(i) <= SLA).length;
-  const closed = state.items.filter((i) => i.status === 'Cerrada'), won = closed.filter((i) => i.result === 'Ganada').length;
-  const vis = visible(), ident = vis.filter((i) => i.client || i.who).length, withOrigin = vis.filter((i) => i.cmp).length;
-  const web = state.orders.filter((o) => o.channel === 'Web');
-  return {
-    fast: {label:'Respondidas en 60 min o menos', val: resp.length ? fast / resp.length * 100 : null, base: BASE.fast, goal: 50, n: resp.length},
-    conv: {label:'Conversión de las cerradas', val: closed.length ? won / closed.length * 100 : null, base: BASE.conv, goal: 52, n: closed.length},
-    attr: {label:'Solicitudes con origen registrado', val: vis.length ? withOrigin / vis.length * 100 : null, base: BASE.attr, goal: 50, n: vis.length},
-    ident: {label:'Solicitudes con cliente identificado', val: vis.length ? ident / vis.length * 100 : null, base: BASE.ident, goal: 90, n: vis.length},
-    web: {label:'Ventas digitales hoy', count: web.length, total: web.reduce((s, o) => s + o.total, 0)},
-    avgResp: resp.length ? Math.round(resp.reduce((s, i) => s + waited(i), 0) / resp.length) : null,
-    closed, won, resp, vis,
-  };
-}
-
-// ---------- Superposiciones comunes (modal, panel lateral, aviso) ----------
-function mountOverlays() {
-  document.body.append(
-    el('div', {class:'scrim', id:'scrim', hidden:true}),
-    el('aside', {class:'drawer', id:'drawer', 'aria-labelledby':'h-drawer', hidden:true},
-      el('div', {class:'drawer-head'}, el('h2', {id:'h-drawer'}, 'Su carrito'), el('button', {class:'x', type:'button', id:'drawer-x', 'aria-label':'Cerrar carrito'}, '×')),
-      el('div', {class:'drawer-body', id:'drawer-body'}), el('div', {class:'drawer-foot', id:'drawer-foot'})),
-    el('div', {class:'modal', id:'modal', role:'dialog', 'aria-modal':'true', 'aria-labelledby':'modal-title', hidden:true},
-      el('div', {class:'modal-box'}, el('div', {class:'modal-head'}, el('h2', {id:'modal-title'}, '—'), el('button', {class:'x', type:'button', id:'modal-x', 'aria-label':'Cerrar'}, '×')), el('div', {class:'modal-body', id:'modal-body'}))),
-    el('div', {class:'toast', id:'toast', role:'status', hidden:true}));
-  $('#drawer-x').addEventListener('click', closeDrawer);
-  $('#modal-x').addEventListener('click', () => { state.pending = null; closeModal(); });
-  $('#scrim').addEventListener('click', () => { closeDrawer(); closeModal(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrawer(); closeModal(); } });
-}
-const openDrawer = () => { $('#scrim').hidden = false; $('#drawer').hidden = false; $('#drawer-x').focus(); };
-const closeDrawer = () => { $('#drawer').hidden = true; if ($('#modal').hidden) $('#scrim').hidden = true; };
-function openModal(title, nodes, wide) { $('#modal-title').textContent = title; $('#modal-body').replaceChildren(...nodes.filter(Boolean)); $('#modal').classList.toggle('wide', !!wide); $('#scrim').hidden = false; $('#modal').hidden = false; const f = $('#modal-body').querySelector('input:not([type=hidden]):not([disabled]), select, button'); if (f) f.focus(); }
-function closeModal() { $('#modal').hidden = true; if ($('#drawer').hidden) $('#scrim').hidden = true; }
-
-// Selector de hora simulada (toda propuesta lo ofrece en su panel de demostración)
-function bindSimTime(sel) {
-  const s = $(sel); if (!s) return;
-  s.replaceChildren(...SIM_TIMES.map(([v, t]) => el('option', {value:v}, t)));
-  const cur = SIM_TIMES.find(([v]) => { const [h, m] = v.split(':').map(Number); return h * 60 + m === nowMin; }); if (cur) s.value = cur[0];
-  s.addEventListener('change', (e) => { const [h, m] = e.target.value.split(':').map(Number); nowMin = h * 60 + m; commit(); if (typeof chatStart === 'function' && $('#chat-body')) chatStart(); });
-}
-
-// Íconos declarativos en el marcado: <span data-ico="cart"></span>
 function hydrateIcons(root = document) { $$('[data-ico]', root).forEach((n) => { if (!n.querySelector('.ico')) n.prepend(icon(n.dataset.ico, Number(n.dataset.size) || 18)); }); }
-
-// Rutas por hash: <section data-view="x"> y enlaces [data-nav="x"]
-function router(views, onChange) {
-  const go = () => {
-    const h = location.hash.slice(1).split('?')[0], v = views.includes(h) ? h : views[0];
-    $$('section[data-view], div[data-view]').forEach((s) => { s.hidden = s.dataset.view !== v; });
-    $$('[data-nav]').forEach((a) => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    document.body.dataset.page = v; window.scrollTo(0, 0); if (onChange) onChange(v);
-  };
-  window.addEventListener('hashchange', go); go();
+function table(headers, rows, {numeric = [], emptyText = 'Sin registros.'} = {}) {
+  return [el('thead', {}, el('tr', {}, ...headers.map((h, i) => el('th', {class: numeric.includes(i) ? 'n' : ''}, h)))),
+    el('tbody', {}, ...(rows.length ? rows : [el('tr', {}, el('td', {colspan: String(headers.length), class:'empty'}, emptyText))]))];
 }
 
-const SKIN = {
-  commerceFile: '/',
-  navOpts: {groups:true, icons:true},
-  render() {
-    const vis = visible(), sl = vis.map(slaInfo).filter(Boolean), c = counts();
-    const cell = (href, n, t, tone) => UI.allowed && !UI.allowed.has(href.slice(1)) ? null : el('a', {href, class:tone}, el('b', {class:'num'}, String(n)), el('span', {}, t));
-    $('#pulse').replaceChildren(...[
-      cell('#tiempos', sl.filter((s) => s.key === 'late').length, 'Vencidas', 'bad'), cell('#bandeja', c.bandeja, 'Por atender', 'steel'),
-      cell('#despachos', c.despachos, 'Por despachar o en ruta', 'steel'), cell('#inventario', c.inventario, 'Referencias a reponer', c.inventario ? 'warn' : 'ok')].filter(Boolean));
-  },
-  onRoute(v) {
-    // El lector se muda entre el centro de control y la vista de lectura: un solo componente, un solo registro.
-    const scan = $('.mini-scan .pb'), full = $('#scanner-full');
-    if (!scan || !full) return;
-    const parts = ['#inv-modes', '#inv-extra', '.scanbox', '#inv-log'].map((s) => $(s));
-    if (v === 'lector') { full.prepend(...parts); $('.mini-scan').hidden = true; } else if (v === 'resumen') { scan.append(...parts); $('.mini-scan').hidden = false; }
-  },
-};
-// ===== Motor del portal administrativo =====
-// Cada propuesta compone sus pantallas con los contenedores que necesita; el motor llena los que existan.
-App.area = 'admin';
-const ADMIN_NAV = [
-  {group:'Gerencia', items:[['resumen', 'Dashboard gerencial', 'grid', 'Indicadores comerciales y rendimiento del piloto frente a la línea base.'], ['indicadores', 'Indicadores de rendimiento', 'chart', 'Cumplimiento de metas, embudo y desempeño por canal.'], ['campanas', 'Medición de campañas', 'megaphone', 'Origen de cada solicitud y venta, por código de campaña.']]},
-  {group:'Comercial', items:[['bandeja', 'Bandeja de asesores', 'inbox', 'Todas las solicitudes en un solo lugar, con el reloj de 60 minutos.'], ['cotizaciones', 'Gestión de cotizaciones', 'doc', 'Listado completo con filtros por estado, canal y cliente.'], ['tiempos', 'Tiempos de respuesta', 'clock', 'Control del acuerdo de servicio: primera respuesta con precio en 60 minutos.'], ['seguimiento', 'Seguimiento comercial', 'follow', 'Cotizaciones abiertas, recordatorios y cierre con motivo.']]},
-  {group:'Operación', items:[['inventario', 'Inventario', 'box', 'Existencias por referencia y trazabilidad de cada unidad.'], ['reservas', 'Reservas de productos', 'reserve', 'Unidades en proceso de venta por cotización o pedido.'], ['lector', 'Lectura de códigos', 'barcode', 'Lector en modo teclado: recibir, reservar, vender, despachar y entregar.'], ['despachos', 'Despachos', 'truck', 'Alistamiento, rutas de 10:00 y 3:00 y entrega con soporte.']]},
-];
-// Which rol_permiso section each view needs (any level: ver, editar or admin).
-// The role's permissions come from the backend (/auth/me), the same table the API checks.
-const VIEW_SECTION = {
-  resumen:'tablero_gerencial', indicadores:'tablero_comercial', campanas:'tablero_marketing',
-  bandeja:'bandeja', cotizaciones:'bandeja', seguimiento:'bandeja', tiempos:'tablero_operativo',
-  inventario:'inventario_ajuste', reservas:'inventario_ajuste', lector:'inventario_ajuste', despachos:'inventario_ajuste',
-};
-const VIEW_META = Object.fromEntries(ADMIN_NAV.flatMap((g) => g.items.map(([id, t, ic, d]) => [id, {t, ic, d, g:g.group}])));
-const UI = {filter:'Todos', sel:'S-101', qStatus:'Todas', qSearch:'', invQ:'', invLow:false, page:'resumen'};
-
-// ---------- Utilidades de gráficos (HTML/SVG sin librerías) ----------
+// ---------- Gráficos (HTML/SVG sin librerías) ----------
 function bars(rows, {max, fmt = (v) => String(v), tone = 'steel'} = {}) {
   const m = max ?? Math.max(1, ...rows.map((r) => r.value));
   return el('div', {class:'bars'}, ...rows.map((r) => el('div', {class:'bar-row'}, el('span', {class:'bar-l'}, r.label), el('span', {class:'bar-t'}, el('i', {class:'tone-' + (r.tone || tone), style:`width:${Math.max(r.value ? 2 : 0, r.value / m * 100)}%`})), el('b', {class:'num bar-v'}, fmt(r.value)), r.note ? el('span', {class:'bar-n'}, r.note) : null)));
@@ -439,391 +52,438 @@ function columns(data, {fmt = (v) => String(v), h = 140} = {}) {
   return el('div', {class:'cols-chart', style:`--h:${h}px`}, ...data.map((d) => el('div', {class:'col'}, el('span', {class:'col-v num'}, fmt(d.value)), el('i', {class:'tone-' + (d.tone || 'steel'), style:`height:${d.value / m * 100}%`}), el('span', {class:'col-l'}, d.label))));
 }
 function donut(val, goal, label) {
-  const v = val ?? 0, r = 42, c = 2 * Math.PI * r, g = goal / 100 * 360;
-  const box = el('div', {class:'donut'}); box.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="dn-track"/><circle cx="50" cy="50" r="${r}" class="dn-val" stroke-dasharray="${(v / 100 * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><line x1="50" y1="2" x2="50" y2="14" class="dn-goal" transform="rotate(${g} 50 50)"/></svg>`;
+  const v = val ?? 0, r = 42, c = 2 * Math.PI * r, g = (goal ?? 0) / 100 * 360;
+  const box = el('div', {class:'donut'}); box.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="dn-track"/><circle cx="50" cy="50" r="${r}" class="dn-val" stroke-dasharray="${(Math.min(100, v) / 100 * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>${goal === null || goal === undefined ? '' : `<line x1="50" y1="2" x2="50" y2="14" class="dn-goal" transform="rotate(${g} 50 50)"/>`}</svg>`;
   box.append(el('div', {class:'dn-c'}, el('b', {class:'num'}, val === null ? '—' : pct(val)), el('span', {}, label)));
   return box;
 }
-const kTone = (k) => k.val === null ? 'mute' : k.val >= k.goal ? 'ok' : k.val >= k.base ? 'warn' : 'bad';
+
+// ---------- Indicadores: tarjeta común ----------
+// k = {label, val, base, goal, unit:'pct'|'h', lower (menor es mejor), n, note}
+const fmtK = (k, v) => v === null || v === undefined ? '—' : k.unit === 'h' ? `${num(v)} h` : pct(v);
+function kTone(k) {
+  if (k.val === null || k.val === undefined) return 'mute';
+  const better = (a, b) => k.lower ? a <= b : a >= b;
+  if (k.goal !== null && k.goal !== undefined && better(k.val, k.goal)) return 'ok';
+  if (k.base !== null && k.base !== undefined) return better(k.val, k.base) ? 'warn' : 'bad';
+  return 'steel';
+}
+const kStatus = (k) => ({mute:'Sin datos aún', ok:'Cumple la meta', warn:'Igual o mejor que la base', bad:'Peor que la línea base', steel:'Sin meta definida'})[kTone(k)];
 function kpiCard(k) {
-  if (SKIN.kpiCard) return SKIN.kpiCard(k);
-  const v = k.val === null ? '—' : pct(k.val), d = k.val === null ? null : k.val - k.base;
+  // Rounded to one decimal (and -0 folded into 0) so the sign matches the number shown.
+  const d = k.val === null || k.val === undefined || k.base === null || k.base === undefined ? null : (Math.round((k.val - k.base) * 10) / 10 || 0);
+  const good = d === null ? null : k.lower ? d <= 0 : d >= 0;
+  const bar = k.unit === 'pct' ? el('div', {class:'kpi-bar', 'aria-hidden':'true'}, el('i', {style:`width:${Math.min(100, k.val ?? 0)}%`}), k.base !== null && k.base !== undefined ? el('s', {style:`left:${Math.min(100, k.base)}%`, title:'Línea base'}) : null, k.goal !== null && k.goal !== undefined ? el('u', {style:`left:${Math.min(100, k.goal)}%`, title:'Meta'}) : null) : null;
   return el('div', {class:'kpi kpi-' + kTone(k)},
-    el('span', {class:'kpi-l'}, k.label), el('div', {class:'kpi-v num'}, el('span', {class:'kpi-n'}, v), d === null ? null : el('span', {class:'kpi-d ' + (d >= 0 ? 'up' : 'down')}, `${d >= 0 ? '+' : ''}${(Math.round(d * 10) / 10).toLocaleString('es-CO')} pts`)),
-    el('div', {class:'kpi-bar', 'aria-hidden':'true'}, el('i', {style:`width:${Math.min(100, k.val ?? 0)}%`}), el('s', {style:`left:${k.base}%`, title:'Línea base'}), el('u', {style:`left:${k.goal}%`, title:'Meta'})),
-    el('span', {class:'kpi-b'}, `Línea base ${pct(k.base)} · meta ${pct(k.goal)}${k.n !== undefined ? ` · n = ${k.n}` : ''}`));
+    el('span', {class:'kpi-l'}, k.label),
+    el('div', {class:'kpi-v num'}, el('span', {class:'kpi-n'}, fmtK(k, k.val)), d === null ? null : el('span', {class:'kpi-d ' + (good ? 'up' : 'down')}, `${d >= 0 ? '+' : ''}${num(d)}${k.unit === 'h' ? ' h' : ' pts'}`)),
+    bar,
+    el('span', {class:'kpi-b'}, [k.base !== null && k.base !== undefined ? `Línea base ${fmtK(k, k.base)}` : null, k.goal !== null && k.goal !== undefined ? `meta ${fmtK(k, k.goal)}` : null, k.n !== undefined ? `n = ${k.n}` : null, k.note].filter(Boolean).join(' · ')));
 }
 
-// ---------- Navegación ----------
+// ---------- Acceso a la API ----------
+// Resource -> rol_permiso section the backend checks to read it (mirror of permissions.py).
+const READ_SECTION = {
+  clientes:'bandeja', cotizaciones:'bandeja', ventas:'bandeja', interacciones:'bandeja', pqr:'bandeja', solicitudes:'bandeja', respuestas:'bandeja', recordatorios:'bandeja', ventas_cruzadas:'bandeja',
+  productos:'catalogo', inventario:'inventario_ajuste', campanas:'tablero_marketing', publicaciones:'tablero_marketing', metas:'reglas_metas', linea_base:'reglas_metas',
+  v_tiempo_respuesta:'tablero_operativo', v_respuestas_automaticas:'tablero_operativo',
+  v_tasa_cierre:'tablero_comercial', v_conversion_segmento:'tablero_comercial', v_recuperadas:'tablero_comercial', v_venta_cruzada:'tablero_comercial', v_ab_recordatorio:'tablero_comercial', v_kpis:'tablero_comercial',
+  v_cotizaciones_origen:'tablero_marketing', v_roas_campana:'tablero_marketing',
+};
+const WRITE_LEVELS = new Set(['editar', 'admin']);
+const S = {me:null, data:{}};
+const canRead = (res) => !!(S.me && S.me.permisos[READ_SECTION[res]]);
+const canWrite = (section) => !!(S.me && WRITE_LEVELS.has(S.me.permisos[section]));
+const has = (res) => Array.isArray(S.data[res]);
+const D = (res) => S.data[res] || [];
+const one = (res) => D(res)[0] || null;
+const pathOf = (res) => res.startsWith('v_') ? `/api/views/${res}` : `/api/${res}`;
+async function fetchAll(res) {
+  const out = [], limit = 1000;
+  for (let offset = 0; ; offset += limit) {
+    const page = await CarsystemSession.api(`${pathOf(res)}?limit=${limit}&offset=${offset}`);
+    out.push(...page); if (page.length < limit) return out;
+  }
+}
+// Loads every resource the role may read. A failure in one resource does not hide the rest.
+async function loadData() {
+  const names = Object.keys(READ_SECTION).filter(canRead), failed = [];
+  await Promise.all(names.map(async (n) => {
+    try { S.data[n] = await fetchAll(n); }
+    catch (e) { if (e.status === 401) throw e; delete S.data[n]; failed.push(n); }
+  }));
+  $('#load-error').replaceChildren(failed.length ? el('div', {class:'alert alert-bad', style:'margin-bottom:12px'}, `No se pudieron cargar: ${failed.join(', ')}. Pulse Actualizar para reintentar.`) : null);
+}
+async function reload(res) { S.data[res] = await fetchAll(res); }
+async function patch(res, id, body) { return CarsystemSession.api(`/api/${res}/${encodeURIComponent(id)}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}); }
+const apiError = (e) => e.status === 403 ? 'Su rol no tiene permiso para este cambio.' : e.status === 401 ? 'Su sesión expiró. Vuelva a ingresar.' : e.message || 'No se pudo guardar.';
+
+// Lookups
+const byId = (res, key) => Object.fromEntries(D(res).map((r) => [r[key], r]));
+const client = (id) => byId('clientes', 'cliente_id')[id];
+const product = (sku) => byId('productos', 'sku')[sku];
+const clientName = (id) => id ? (client(id) || {}).nombre || id : 'Sin identificar';
+const productName = (sku) => sku ? (product(sku) || {}).producto || sku : '—';
+const baseline = (ind) => (D('v_kpis').find((r) => r.indicador === ind) || {}).linea_base ?? (D('linea_base').find((r) => r.indicador === ind) || {}).valor ?? null;
+const goal = (ind) => (D('v_kpis').find((r) => r.indicador === ind) || {}).meta ?? (D('metas').find((r) => r.indicador === ind) || {}).meta ?? null;
+
+// ---------- Navegación y permisos por vista ----------
+const ADMIN_NAV = [
+  {group:'Gerencia', items:[['resumen', 'Dashboard gerencial', 'grid', 'Indicadores comerciales frente a la línea base.'], ['indicadores', 'Indicadores de rendimiento', 'chart', 'Cumplimiento de metas, embudo y desempeño por canal.'], ['campanas', 'Medición de campañas', 'megaphone', 'Inversión, alcance, cotizaciones y ventas por campaña.']]},
+  {group:'Comercial', items:[['bandeja', 'Bandeja de asesores', 'inbox', 'Solicitudes del MVP e interacciones registradas.'], ['cotizaciones', 'Gestión de cotizaciones', 'doc', 'Listado de cotizaciones con filtros por resultado.'], ['tiempos', 'Tiempos de respuesta', 'clock', 'Horas hasta la respuesta de cada cotización.'], ['seguimiento', 'Seguimiento comercial', 'follow', 'Cierres, motivos de pérdida, recordatorios y PQR.']]},
+  {group:'Operación', items:[['inventario', 'Inventario', 'box', 'Existencias registradas frente al conteo físico.'], ['catalogo', 'Catálogo y precios', 'tag', 'Productos, compatibilidad y precio de lista.']]},
+];
+// Which rol_permiso section each view needs (any level).
+const VIEW_SECTION = {resumen:'tablero_gerencial', indicadores:'tablero_comercial', campanas:'tablero_marketing', bandeja:'bandeja', cotizaciones:'bandeja', seguimiento:'bandeja', tiempos:'tablero_operativo', inventario:'inventario_ajuste', catalogo:'catalogo'};
+const VIEW_META = Object.fromEntries(ADMIN_NAV.flatMap((g) => g.items.map(([id, t, ic, d]) => [id, {t, ic, d, g:g.group}])));
+const UI = {allowed:null, page:null, src:'solicitudes', sel:null, qStatus:'Todas', qSearch:'', invQ:'', invLow:false, invSel:null, catQ:''};
+
+function router(views, onChange) {
+  const go = () => {
+    const h = location.hash.slice(1).split('?')[0], v = views.includes(h) ? h : views[0];
+    $$('section[data-view]').forEach((s) => { s.hidden = s.dataset.view !== v; });
+    $$('[data-nav]').forEach((a) => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.body.dataset.page = v; window.scrollTo(0, 0); onChange(v);
+  };
+  window.addEventListener('hashchange', go); go();
+}
+function buildNav(box) {
+  box.replaceChildren(...ADMIN_NAV.map((g) => el('div', {class:'nav-group'}, el('div', {class:'nav-label'}, g.group), ...g.items.map(([id, t, ic]) => el('a', {href:'#' + id, 'data-nav':id, title:t}, icon(ic, 18), el('span', {class:'nav-t'}, t), el('span', {class:'nav-c num', 'data-count':id}))))));
+}
+function setTitle(v) { const m = VIEW_META[v]; if (!m) return; $$('.page-title').forEach((n) => { n.textContent = m.t; }); $$('.page-desc').forEach((n) => { n.textContent = m.d; }); $$('.page-group').forEach((n) => { n.textContent = m.g; }); document.title = `${m.t} · Carsystem Operaciones`; }
+const lowStock = () => D('inventario').filter((r) => r.stock_minimo !== null && (r.stock_fisico ?? 0) <= r.stock_minimo);
 function counts() {
-  const vis = visible();
   return {
-    bandeja: vis.filter((i) => i.status === 'Nueva' || i.status === 'Pedido').length,
-    tiempos: vis.filter((i) => { const s = slaInfo(i); return s && s.key === 'late'; }).length,
-    seguimiento: state.items.filter((i) => i.status === 'Cotizada').length,
-    reservas: state.units.filter((u) => u.status === 'En proceso de venta').length,
-    despachos: state.orders.filter((o) => o.status < 3).length + state.units.filter((u) => u.status === 'Vendido').length,
-    inventario: PRODUCTS.filter((p) => avail(p.sku) <= p.min).length,
+    bandeja: has('solicitudes') ? D('solicitudes').filter((s) => s.estado === 'abierta').length : null,
+    seguimiento: has('pqr') ? D('pqr').filter((p) => p.estado === 'Abierta').length : null,
+    inventario: has('inventario') ? lowStock().length : null,
   };
 }
-function buildNav(box, {groups = true, icons = true} = {}) {
-  if (!box) return;
-  box.replaceChildren(...ADMIN_NAV.map((g) => el('div', {class:'nav-group'}, groups ? el('div', {class:'nav-label'}, g.group) : null, ...g.items.map(([id, t, ic]) => el('a', {href:'#' + id, 'data-nav':id, title:t}, icons ? icon(ic, 18) : null, el('span', {class:'nav-t'}, t), el('span', {class:'nav-c num', 'data-count':id}))))));
+function renderCounts() { const c = counts(); $$('[data-count]').forEach((n) => { const v = c[n.dataset.count]; n.textContent = v ? String(v) : ''; n.dataset.tone = n.dataset.count === 'inventario' ? 'bad' : ''; }); }
+function renderPulse() {
+  const c = counts(), cell = (view, n, t, tone) => n === null || !UI.allowed.has(view) ? null : el('a', {href:'#' + view, class:tone}, el('b', {class:'num'}, String(n)), el('span', {}, t));
+  $('#pulse').replaceChildren(
+    cell('bandeja', c.bandeja, 'Solicitudes abiertas', 'steel'),
+    cell('cotizaciones', has('cotizaciones') ? D('cotizaciones').length : null, 'Cotizaciones registradas', 'steel'),
+    cell('seguimiento', c.seguimiento, 'PQR abiertas', c.seguimiento ? 'warn' : 'ok'),
+    cell('inventario', c.inventario, 'Referencias a reponer', c.inventario ? 'bad' : 'ok'));
 }
-function renderCounts() { const c = counts(); $$('[data-count]').forEach((n) => { const v = c[n.dataset.count]; n.textContent = v ? String(v) : ''; n.dataset.tone = n.dataset.count === 'tiempos' || n.dataset.count === 'inventario' ? 'bad' : ''; }); }
-function setTitle(v) { const m = VIEW_META[v]; if (!m) return; $$('.page-title').forEach((n) => { n.textContent = m.t; }); $$('.page-desc').forEach((n) => { n.textContent = m.d; }); $$('.page-group').forEach((n) => { n.textContent = m.g; }); document.title = `${m.t} · Carsystem Operaciones`; }
+// Hide panels whose data the role cannot read (data-need="recurso").
+function applyNeeds() { $$('[data-need]').forEach((p) => { p.hidden = !has(p.dataset.need); }); }
+
+// ---------- KPI en vivo ----------
+function liveKpis() {
+  const resp = D('v_tiempo_respuesta').map((r) => r.horas_respuesta).filter((h) => h !== null);
+  const tc = one('v_tasa_cierre'), co = one('v_cotizaciones_origen'), ra = one('v_respuestas_automaticas');
+  const seg = Object.fromEntries(D('v_conversion_segmento').map((r) => [r.segmento, r.conversion]));
+  let margin = null;
+  if (has('ventas') && has('inventario')) {
+    const cost = byId('inventario', 'sku'), rev = D('ventas').reduce((s, v) => s + v.valor_cop, 0), cogs = D('ventas').reduce((s, v) => s + v.cantidad * ((cost[v.sku] || {}).costo_promedio_cop || 0), 0);
+    margin = rev ? (rev - cogs) / rev * 100 : null;
+  }
+  const quotes = D('cotizaciones');
+  return {
+    cierre: has('v_tasa_cierre') ? {label:'Tasa de cierre', unit:'pct', val: tc ? tc.valor_actual : null, base: tc ? tc.linea_base : null, goal: tc ? tc.meta : null, n: has('cotizaciones') ? quotes.length : undefined} : null,
+    origen: has('v_cotizaciones_origen') ? {label:'Interacciones con campaña', unit:'pct', val: co ? co.valor_actual : null, base: co ? co.linea_base : null, goal: co ? co.meta : null} : null,
+    auto: has('v_respuestas_automaticas') ? {label:'Respuestas automáticas', unit:'pct', val: ra ? ra.valor_actual : null, base: ra ? ra.linea_base : null, goal: ra ? ra.meta : null, n: has('respuestas') ? D('respuestas').length : undefined} : null,
+    tiempo: has('v_tiempo_respuesta') ? {label:'Mediana de respuesta', unit:'h', lower:true, val: median(resp), base: baseline('tiempo_respuesta_mediana_h'), goal: goal('tiempo_respuesta_mediana_h'), n: resp.length} : null,
+    margen: margin !== null ? {label:'Margen bruto', unit:'pct', val: margin, base: baseline('margen_bruto_pct'), goal: goal('margen_bruto_pct'), note:'ventas vs. costo promedio'} : null,
+    taller: has('v_conversion_segmento') ? {label:'Conversión talleres', unit:'pct', val: seg.Taller ?? null, base: baseline('conversion_taller_pct'), goal: goal('conversion_taller_pct')} : null,
+    particular: has('v_conversion_segmento') ? {label:'Conversión particulares', unit:'pct', val: seg.Particular ?? null, base: baseline('conversion_particular_pct'), goal: goal('conversion_particular_pct')} : null,
+  };
+}
 
 // ---------- Dashboard gerencial ----------
 function renderDashboard() {
-  const K = kpis();
-  if ($('#kpis')) $('#kpis').replaceChildren(...[K.fast, K.conv, K.attr, K.ident].map(kpiCard), SKIN.salesCard ? SKIN.salesCard(K.web) : el('div', {class:'kpi'}, el('span', {class:'kpi-l'}, K.web.label), el('div', {class:'kpi-v num'}, String(K.web.count)), el('span', {class:'kpi-b'}, `${K.web.count} pedido${K.web.count === 1 ? '' : 's'} · ${cop(K.web.total)}`)));
-  const vis = visible(), sl = vis.map(slaInfo).filter(Boolean);
-  const cnt = (k) => sl.filter((s) => s.key === k).length;
-  const slaParts = [{label:'A tiempo', value:cnt('ontime'), tone:'ok'}, {label:'Por vencer', value:cnt('due'), tone:'warn'}, {label:'Vencidas', value:cnt('late'), tone:'bad'}, {label:'Acuse automático', value:cnt('ack'), tone:'steel'}, {label:'Respondidas', value:cnt('resp'), tone:'navy'}];
-  if ($('#dash-sla')) $('#dash-sla').replaceChildren(seg(slaParts), el('div', {class:'urgent'}, ...vis.filter((i) => i.status === 'Nueva').sort((a, b) => waited(b) - waited(a)).slice(0, 4).map((it) => el('a', {class:'urg', href:'#bandeja', onclick: () => { UI.sel = it.id; }}, el('span', {}, el('b', {}, whoOf(it)), el('small', {}, `${it.ch} · ${it.motive}`)), slaChip(it)))));
-  const est = ['Pedido', 'Nueva', 'Cotizada', 'Cerrada'];
-  if ($('#dash-status')) $('#dash-status').replaceChildren(bars([...est.map((s) => ({label: s === 'Pedido' ? 'Pedido web pagado' : s, value: vis.filter((i) => i.status === s).length, tone: s === 'Nueva' ? 'warn' : s === 'Pedido' ? 'ok' : s === 'Cotizada' ? 'steel' : 'navy'})), ...LOSS.filter((m) => K.closed.some((i) => i.loss === m)).map((m) => ({label:`Perdida · ${m}`, value: K.closed.filter((i) => i.loss === m).length, tone:'bad'}))]));
-  if ($('#dash-origin')) $('#dash-origin').replaceChildren(bars(originRows()), el('p', {class:'note'}, 'Cada enlace de WhatsApp y cada pedido web lleva su código de origen; así se atribuye la venta.'));
-  if ($('#dash-stock')) { const low = PRODUCTS.filter((p) => avail(p.sku) <= p.min).sort((a, b) => avail(a.sku) / a.min - avail(b.sku) / b.min);
-    $('#dash-stock').replaceChildren(...(low.length ? low.map((p) => el('div', {class:'stock-row'}, photo(p.sku, true), el('span', {}, el('b', {}, p.name), el('small', {class:'mono'}, `${p.sku} · reposición ${p.repo} días`)), el('span', {class:'num stock-n'}, `${avail(p.sku)} / ${p.min}`), chip(avail(p.sku) === 0 ? 'Agotado' : 'Reponer', avail(p.sku) === 0 ? 'bad' : 'warn'))) : [el('p', {class:'muted'}, 'Todas las referencias están sobre el mínimo.')])); }
-  if ($('#dash-units')) $('#dash-units').replaceChildren(unitFlow());
-  if ($('#dash-sales')) { const by = {}; state.orders.forEach((o) => { const m = o.date.split(' ')[1]; by[m] = (by[m] || 0) + o.total; }); const order = ['jul', 'ago', 'sep', 'oct', 'nov'];
-    $('#dash-sales').replaceChildren(columns(order.map((m) => ({label: m, value: by[m] || 0, tone: m === 'nov' ? 'orange' : 'steel'})), {fmt: (v) => v ? '$' + (v / 1e6).toLocaleString('es-CO', {maximumFractionDigits:2}) + ' M' : '—'}), el('p', {class:'note'}, 'Pedidos registrados en la demo (histórico de Taller Demo A y ventas web de hoy).')); }
-  if ($('#dash-resp')) $('#dash-resp').replaceChildren(respSummary(K));
-}
-function respSummary(K) {
-  return el('div', {class:'resp-sum'},
-    el('div', {}, el('span', {class:'lbl'}, 'Promedio de primera respuesta'), el('b', {class:'num big'}, K.avgResp === null ? '—' : `${K.avgResp} min`), el('span', {class:'small muted'}, `Meta ${SLA} min · ${K.resp.length} respondidas`)),
-    el('div', {}, el('span', {class:'lbl'}, 'Por qué importa'), el('p', {class:'small'}, 'En el expediente, responder en una hora o menos se asocia con un cierre de 77,8 %; entre 8 y 24 horas, con 15,6 %.')));
-}
-function originRows() {
-  const origins = {}; visible().forEach((i) => { const k = i.cmp ? (i.cmp === 'WEB' ? `Web · ${i.origin}` : `${i.cmp} · ${CAMPAIGNS[i.cmp]}`) : 'Sin código de origen'; origins[k] = (origins[k] || 0) + 1; });
-  return Object.entries(origins).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label:k, value:n, tone: k === 'Sin código de origen' ? 'mute' : 'steel'}));
-}
-function unitFlow() { return el('div', {class:'flow'}, ...ST.map((s) => el('div', {class:'flow-st tone-b-' + ST_TONE[s]}, el('b', {class:'num'}, String(state.units.filter((u) => u.status === s).length)), el('span', {}, s), el('small', {}, ST_NOTE[s])))); }
-
-// ---------- Bandeja de asesores ----------
-const CHANNELS = ['Todos', 'Pedidos web', 'Chat web', 'WhatsApp', 'Instagram', 'Facebook', 'Teléfono', 'Correo', 'Mostrador', 'Seguimiento'];
-function renderInbox() {
-  if ($('#inbox-filters')) $('#inbox-filters').replaceChildren(...CHANNELS.map((c) => el('button', {type:'button', class:'pill', 'aria-pressed': String(UI.filter === c), onclick: () => { UI.filter = c; renderInbox(); }}, c)));
-  const box = $('#inbox'); if (!box) return;
-  const order = (it) => it.status === 'Pedido' ? 0 : it.status === 'Nueva' ? 1 : it.status === 'Cotizada' ? 2 : 3;
-  const list = visible().filter((it) => UI.filter === 'Todos' || (UI.filter === 'Seguimiento' ? it.status === 'Cotizada' : UI.filter === 'Pedidos web' ? it.status === 'Pedido' : it.ch === UI.filter))
-    .sort((a, b) => order(a) - order(b) || a.arrived - b.arrived);
-  box.replaceChildren(...(list.length ? list.map((it) => el('li', {}, el('button', {type:'button', 'aria-current': String(UI.sel === it.id), onclick: () => { UI.sel = it.id; renderInbox(); renderDetail(); if (SKIN.onSelect) SKIN.onSelect(); }},
-    el('div', {class:'row1'}, el('span', {class:'who'}, whoOf(it)), el('span', {class:'when'}, (it.arrived < 0 ? 'Anoche ' : '') + hhmm(it.arrived))),
-    el('div', {class:'snip'}, it.msgs.at(-1).t),
-    el('div', {class:'row3'}, chip(it.ch, 'mute', 'chip-ch'), it.status === 'Pedido' ? null : chip(it.status === 'Cerrada' ? it.result : it.status, it.status === 'Nueva' ? 'navy' : it.status === 'Cotizada' ? 'steel' : it.result === 'Ganada' ? 'ok' : 'bad'), slaChip(it)))))
-    : [el('li', {class:'empty'}, 'No hay solicitudes en este filtro.')]));
-}
-function renderDetail() {
-  const box = $('#detail'); if (!box) return;
-  const it = state.items.find((x) => x.id === UI.sel);
-  if (!it) { box.replaceChildren(el('div', {class:'card empty'}, 'Elija una solicitud de la bandeja.')); return; }
-  const c = it.client ? CLIENTS[it.client] : null, p = bySku(it.sku);
-  const head = el('div', {class:'card d-head'},
-    el('div', {class:'d-top'}, el('div', {}, el('span', {class:'mono muted'}, it.id), el('h2', {}, whoOf(it)), el('div', {class:'muted small'}, `${it.motive} · ${it.ch} · llegó ${it.arrived < 0 ? 'anoche a las ' : 'a las '}${hhmm(it.arrived)}`)),
-      el('div', {class:'row-btns'}, slaChip(it), chip(it.cmp ? `Origen: ${it.cmp === 'WEB' ? it.origin : it.cmp + ' · ' + CAMPAIGNS[it.cmp]}` : `Origen: ${it.origin}`, 'steel'))),
-    el('dl', {class:'ficha'},
-      el('div', {}, el('dt', {}, 'Segmento'), el('dd', {}, c ? c.seg : (it.who ? 'Cuenta web' : 'Por identificar'))),
-      el('div', {}, el('dt', {}, 'Vehículo o especialidad'), el('dd', {}, it.veh || (c ? c.veh : '—'))),
-      el('div', {}, el('dt', {}, 'Zona'), el('dd', {}, c ? c.city : '—')),
-      el('div', {}, el('dt', {}, 'Pago'), el('dd', {}, c ? c.pay : 'Contado')),
-      el('div', {}, el('dt', {}, 'Datos personales'), el('dd', {}, (c && c.auth) || it.who ? 'Autorización registrada' : 'Sin autorización'))));
-  const alerts = [];
-  if (it.status === 'Pedido') alerts.push(el('div', {class:'alert alert-ok'}, 'Pedido pagado en línea. No requiere cotización: pasa directo a bodega para alistar.'));
-  else {
-    if (!(c && c.auth) && !it.who) alerts.push(el('div', {class:'alert alert-warn'}, 'Pida la autorización de tratamiento de datos (Ley 1581 de 2012) en la primera respuesta.'));
-    if (it.autoAck) alerts.push(el('div', {class:'alert alert-steel'}, 'El asistente ya envió el acuse fuera de horario y prometió respuesta desde las 8:00 a. m.'));
-    if (p && avail(p.sku) <= p.min) alerts.push(el('div', {class:'alert alert-bad'}, `${p.sku} está en el mínimo o por debajo (${avail(p.sku)} disponibles, mínimo ${p.min}). Confirme con bodega antes de prometer; reposición en ${p.repo} días.`));
-    if (p && p.fits === 'confirmar') alerts.push(el('div', {class:'alert alert-warn'}, 'Batería: confirme polaridad y borne con el cliente antes de enviar precio (evita casos como PQR-02).'));
+  const K = liveKpis();
+  $('#kpis').replaceChildren(...[K.cierre, K.tiempo, K.origen, K.auto, K.margen].filter(Boolean).map(kpiCard));
+  if (has('ventas')) {
+    const by = {}; D('ventas').forEach((v) => { const m = (v.fecha || '').slice(0, 7); if (m) by[m] = (by[m] || 0) + v.valor_cop; });
+    const months = Object.keys(by).sort(), total = D('ventas').reduce((s, v) => s + v.valor_cop, 0);
+    $('#dash-sales').replaceChildren(months.length ? columns(months.map((m) => ({label: monthLabel(m), value: by[m]})), {fmt: (v) => '$' + num(v / 1e6, 2) + ' M'}) : empty('Sin ventas registradas.'), el('p', {class:'note'}, `${D('ventas').length} ventas · ${cop(total)} en total.`));
   }
-  const thread = el('div', {class:'card thread'}, el('h3', {}, 'Conversación'), ...it.msgs.map((m) => el('div', {class:'msg ' + (m.from === 'cliente' ? 'in' : 'out')}, m.t)));
-  box.replaceChildren(head, ...alerts, thread, it.status === 'Pedido' ? orderCard(it) : it.status === 'Nueva' ? quoteForm(it) : it.status === 'Cotizada' ? resultForm(it) : closedCard(it));
-}
-function orderCard(it) {
-  const o = state.orders.find((x) => x.id === it.order); if (!o) return el('div');
-  return el('div', {class:'card form-card'}, el('h3', {}, `Pedido ${o.id} · ${cop(o.total)}`),
-    ...o.lines.map((l) => el('div', {class:'kv small'}, el('span', {}, `${l.qty} × ${bySku(l.sku).name} (${l.sku})`), el('b', {}, unitsBy(l.sku, 'Vendido', o.id).length + unitsBy(l.sku, 'En reparto', o.id).length + unitsBy(l.sku, 'Recibido', o.id).length >= l.qty ? 'Unidades asignadas' : 'Asignación parcial'))),
-    el('div', {class:'small muted'}, `Pago: ${o.pay} · Entrega: ${o.route}`), tracker(o),
-    o.status < 3 ? el('button', {class:'btn btn-steel', onclick: () => advanceOrder(o)}, `Marcar: ${STAGES[o.status + 1]}`) : el('div', {class:'alert alert-ok'}, 'Entregado. Encuesta de satisfacción enviada.'));
-}
-function quoteForm(it) {
-  const c = it.client ? CLIENTS[it.client] : null;
-  const skuSel = el('select', {id:'q-sku'}, ...PRODUCTS.map((p) => el('option', {value:p.sku, selected: p.sku === it.sku}, `${p.sku} · ${p.name}`)));
-  const qty = el('input', {id:'q-qty', type:'number', min:'1', value:String(it.qty || 1)});
-  const disc = el('input', {id:'q-disc', type:'number', min:'0', max:'30', value: c && c.seg === 'Taller' && (it.qty || 1) >= VOL_QTY ? '5' : '0'});
-  const flete = el('input', {id:'q-flete', type:'number', min:'0', step:'1000', value: c && c.seg === 'Taller' ? '0' : String(SHIP_PART)});
-  const prev = el('div', {class:'preview', id:'q-prev'}), warn = el('div', {class:'warns'}), tot = el('div', {class:'q-total'});
-  const build = () => {
-    const p = bySku(skuSel.value), q = Math.max(1, Number(qty.value) || 1), d = Math.max(0, Number(disc.value) || 0), f = Math.max(0, Number(flete.value) || 0);
-    const sub = p.price * q * (1 - d / 100), total = sub + f, [st] = stockState(p), noStock = q > avail(p.sku);
-    warn.replaceChildren(...[d > 5 ? el('div', {class:'alert alert-warn'}, `Descuento de ${d} %: requiere aprobación de coordinación.`) : null, noStock ? el('div', {class:'alert alert-bad'}, `Solo hay ${avail(p.sku)} unidades disponibles. Ofrezca entrega parcial o pedido al proveedor (${p.repo} días).`) : null].filter(Boolean));
-    tot.replaceChildren(el('span', {}, 'Total cotizado'), el('b', {class:'num'}, cop(total)));
-    prev.textContent = `Hola${c ? ' ' + (c.seg === 'Taller' ? c.name : c.name.split(' ')[0]) : ''}, le comparto la cotización de Carsystem:\n\n${q} × ${p.name} (${p.sku}, ${p.brand})\nCompatible: ${p.compat}\nPrecio unitario: ${cop(p.price)}${d ? `  ·  descuento ${d} %` : ''}\nSubtotal: ${cop(sub)}\nDomicilio: ${f ? cop(f) : 'sin costo'}\nTotal: ${cop(total)} (IVA incluido)\n\nDisponibilidad: ${noStock ? 'parcial, le confirmo' : st.replace(/ \(\d+\)/, '')}\nEntrega: ${route()}\nGarantía: ${p.warranty} meses · Validez: 3 días\n\nPague en línea con este enlace: carsystem.co/pagar/[código] (simulado)`;
-  };
-  [skuSel, qty, disc, flete].forEach((n) => n.addEventListener('input', build)); build();
-  return el('div', {class:'card form-card'}, el('div', {class:'d-top'}, el('h3', {}, 'Cotización estándar'), it.sku ? chip(`Sugerencia del asistente: ${it.sku}`, 'steel') : chip('Sin referencia clara: revise el vehículo', 'warn')),
-    el('div', {class:'quote-grid'}, el('label', {class:'f', for:'q-sku'}, 'Referencia', skuSel), el('label', {class:'f', for:'q-qty'}, 'Cantidad', qty), el('label', {class:'f', for:'q-disc'}, 'Descuento (%)', disc), el('label', {class:'f', for:'q-flete'}, 'Domicilio (COP)', flete)),
-    warn, tot, el('details', {class:'prev-wrap', open:true}, el('summary', {}, 'Vista previa del mensaje, con enlace de pago'), prev),
-    el('div', {class:'row-btns'}, el('button', {class:'btn btn-primary', onclick: () => sendQuote(it, prev.textContent, skuSel.value, Number(qty.value) || 1)}, `Enviar por ${['Mostrador', 'Teléfono', 'Web', 'Chat web'].includes(it.ch) ? 'WhatsApp' : it.ch}`), el('span', {class:'muted small'}, 'Queda registrada con cliente, vehículo, referencia, canal y origen. Las unidades pasan a En proceso de venta.')));
-}
-function sendQuote(it, text, sku, qty) {
-  if (!isOpen()) { toast('Fuera de horario: la cotización se programa para las 8:00 a. m. Cambie la hora simulada para enviarla ahora.'); return; }
-  it.msgs.push({from:'asesor', t:text}); it.status = 'Cotizada'; it.respondedAt = nowMin; it.quote = {sku, qty, value: bySku(sku).price * qty};
-  moveUnits(sku, qty, 'En proceso de venta', it.id, 'Cotización enviada');
-  toast(`Cotización enviada en ${waited(it)} min. Recordatorio de seguimiento programado a 24 h.`, 'ok');
-  commit();
-}
-function markWon(it) { it.status = 'Cerrada'; it.result = 'Ganada'; if (!it.quote) it.quote = {value:0}; if (it.quote.sku) moveUnits(it.quote.sku, it.quote.qty, 'Vendido', it.id, 'Venta confirmada', {from:'En proceso de venta'}); toast('Venta registrada una sola vez. Pasa a bodega para alistar en la ' + route() + '.', 'ok'); commit(); }
-function markLost(it, motivo) { if (!motivo) { toast('Elija el motivo de pérdida: es obligatorio.', 'bad'); return false; } it.status = 'Cerrada'; it.result = 'Perdida'; it.loss = motivo; if (it.quote && it.quote.sku) moveUnits(it.quote.sku, it.quote.qty, 'Disponible', null, 'Cotización perdida: se libera', {from:'En proceso de venta', ref: it.id}); commit(); return true; }
-const lossSelect = (id) => el('select', {id, class:'inp'}, el('option', {value:''}, 'Motivo si se perdió'), ...LOSS.map((m) => el('option', {}, m)));
-function resultForm(it) {
-  const motivo = lossSelect('r-mot');
-  return el('div', {class:'card form-card'}, el('h3', {}, 'Seguimiento y resultado'),
-    el('div', {class:'alert alert-steel'}, 'Si el cliente no responde, el sistema le recuerda a las 24 y 48 h. El motivo lo registra quien atendió.'),
-    el('div', {class:'row-btns'}, el('button', {class:'btn btn-steel', onclick: () => markWon(it)}, 'Marcar ganada'), motivo, el('button', {class:'btn', onclick: () => { if (!markLost(it, motivo.value)) motivo.focus(); }}, 'Marcar perdida')));
-}
-function closedCard(it) { return el('div', {class:`alert ${it.result === 'Ganada' ? 'alert-ok' : 'alert-bad'}`}, it.result === 'Ganada' ? `Ganada${it.quote && it.quote.value ? ' por ' + cop(it.quote.value) : ''}. Siguiente paso: alistamiento y aviso de entrega al cliente.` : `Perdida · motivo: ${it.loss}. Queda en el tablero para la revisión semanal.`); }
-const openItem = (id) => { UI.sel = id; location.hash = '#bandeja'; renderInbox(); renderDetail(); };
-
-// ---------- Gestión de cotizaciones ----------
-function renderQuotes() {
-  const box = $('#quotes-table'); if (!box) return;
-  const sts = ['Todas', 'Nueva', 'Cotizada', 'Ganada', 'Perdida', 'Pedido'];
-  if ($('#quotes-filters')) $('#quotes-filters').replaceChildren(...sts.map((s) => el('button', {type:'button', class:'pill', 'aria-pressed': String(UI.qStatus === s), onclick: () => { UI.qStatus = s; renderQuotes(); }}, s, el('small', {class:'num'}, String(qFilter(s, '').length)))));
-  const list = qFilter(UI.qStatus, UI.qSearch);
-  box.replaceChildren(el('thead', {}, el('tr', {}, ...['Solicitud', 'Cliente', 'Canal', 'Referencia', 'Valor', 'Estado', 'Tiempo', 'Origen'].map((h, i) => el('th', {class: i === 4 ? 'n' : ''}, h)))),
-    el('tbody', {}, ...(list.length ? list.map((it) => { const st = it.status === 'Cerrada' ? it.result : it.status === 'Pedido' ? 'Pedido web' : it.status;
-      return el('tr', {class:'click', tabindex:'0', onclick: () => openItem(it.id), onkeydown: (e) => { if (e.key === 'Enter') openItem(it.id); }},
-        el('td', {class:'mono'}, it.id), el('td', {}, el('b', {}, whoOf(it)), el('div', {class:'small muted'}, it.motive)), el('td', {}, it.ch), el('td', {class:'mono'}, (it.quote && it.quote.sku) || it.sku || '—'),
-        el('td', {class:'n num'}, it.quote && it.quote.value ? cop(it.quote.value) : '—'), el('td', {}, chip(st, st === 'Nueva' ? 'navy' : st === 'Cotizada' ? 'steel' : st === 'Ganada' || st === 'Pedido web' ? 'ok' : 'bad')), el('td', {}, slaChip(it)), el('td', {class:'small muted'}, it.cmp ? (it.cmp === 'WEB' ? 'Web' : it.cmp) : 'Sin código')); })
-      : [el('tr', {}, el('td', {colspan:'8', class:'empty'}, 'Sin resultados para ese filtro.'))])));
-  if ($('#quotes-sum')) { const open = state.items.filter((i) => i.status === 'Cotizada'); $('#quotes-sum').replaceChildren(el('span', {}, `${list.length} solicitudes`), el('span', {}, 'Valor en proceso ', el('b', {class:'num'}, cop(open.reduce((s, i) => s + (i.quote ? i.quote.value : 0), 0))))); }
-}
-function qFilter(s, q) {
-  q = (q || '').toLowerCase();
-  return visible().filter((it) => (s === 'Todas' || (s === 'Ganada' || s === 'Perdida' ? it.result === s : s === 'Pedido' ? it.status === 'Pedido' : it.status === s)) && (!q || `${it.id} ${whoOf(it)} ${it.ch} ${it.sku || ''} ${it.motive}`.toLowerCase().includes(q))).sort((a, b) => b.arrived - a.arrived);
-}
-
-// ---------- Tiempos de respuesta ----------
-function renderTimes() {
-  const K = kpis();
-  if ($('#sla-stats')) $('#sla-stats').replaceChildren(kpiCard(K.fast), respSummary(K));
-  const board = $('#sla-board'); if (board) {
-    const cols = [['late', 'Vencidas', 'bad'], ['due', 'Por vencer', 'warn'], ['ontime', 'A tiempo', 'ok'], ['ack', 'Acuse fuera de horario', 'steel'], ['resp', 'Respondidas', 'navy']];
-    const vis = visible().filter((i) => i.status !== 'Pedido');
-    board.replaceChildren(...cols.map(([k, t, tone]) => { const its = vis.filter((i) => { const s = slaInfo(i); return s && s.key === k; });
-      return el('div', {class:'lane lane-' + tone}, el('div', {class:'lane-h'}, el('span', {}, t), el('b', {class:'num'}, String(its.length))), ...its.map((it) => el('button', {class:'lane-c', type:'button', onclick: () => openItem(it.id)}, el('b', {}, whoOf(it)), el('span', {class:'small muted'}, `${it.ch} · ${it.motive}`), el('div', {class:'lane-f'}, el('span', {class:'mono small'}, it.id), slaChip(it)))), its.length ? null : el('p', {class:'lane-e'}, 'Sin solicitudes')); }));
+  if (has('v_conversion_segmento')) $('#dash-seg').replaceChildren(D('v_conversion_segmento').length ? bars(D('v_conversion_segmento').map((r) => ({label: r.segmento, value: r.conversion, note: goal(`conversion_${r.segmento.toLowerCase()}_pct`) !== null ? `meta ${pct(goal(`conversion_${r.segmento.toLowerCase()}_pct`))}` : null})), {max:100, fmt: pct}) : empty('Sin cotizaciones.'));
+  if (has('cotizaciones')) $('#dash-status').replaceChildren(quoteResults());
+  if (has('v_roas_campana')) $('#dash-roas').replaceChildren(D('v_roas_campana').length ? bars(D('v_roas_campana').map((r) => ({label: r.campana_id, value: r.roas, note: r.nombre, tone: r.roas >= 1 ? 'ok' : 'bad'})), {fmt: (v) => num(v, 2) + '×'}) : empty('No hay campañas con inversión.'), el('p', {class:'note'}, 'ROAS = ventas atribuidas / inversión en pauta. Menos de 1× no recupera la inversión.'));
+  if (has('inventario')) {
+    const low = lowStock().sort((a, b) => (a.stock_fisico ?? 0) / (a.stock_minimo || 1) - (b.stock_fisico ?? 0) / (b.stock_minimo || 1));
+    $('#dash-stock').replaceChildren(...(low.length ? low.map((r) => el('div', {class:'stock-row'}, el('span', {}, el('b', {}, r.producto), el('small', {class:'mono'}, `${r.sku} · reposición ${r.tiempo_reposicion_dias ?? '—'} días`)), el('span', {class:'num stock-n'}, `${r.stock_fisico ?? 0} / ${r.stock_minimo}`), chip(r.stock_fisico ? 'Reponer' : 'Agotado', r.stock_fisico ? 'warn' : 'bad'))) : [empty('Todas las referencias están sobre el mínimo.')]));
   }
-  if ($('#sla-hist')) { const ws = state.items.filter((i) => i.respondedAt !== null || i.status === 'Nueva').filter((i) => i.arrived <= nowMin || i.night).map((i) => Math.max(0, waited(i)));
-    const b = [['≤ 15 min', (w) => w <= 15, 'ok'], ['16–30', (w) => w > 15 && w <= 30, 'ok'], ['31–60', (w) => w > 30 && w <= 60, 'warn'], ['61–120', (w) => w > 60 && w <= 120, 'bad'], ['> 120', (w) => w > 120, 'bad']];
-    $('#sla-hist').replaceChildren(columns(b.map(([l, f, t]) => ({label:l, value: ws.filter(f).length, tone:t}))), el('p', {class:'note'}, 'Espera actual o tiempo hasta la primera respuesta, contando desde la apertura (8:00 a. m.) para lo que llegó de noche.')); }
-  if ($('#sla-channel')) $('#sla-channel').replaceChildren(channelTable());
 }
-function channelTable() {
-  const chs = [...new Set(visible().map((i) => i.ch))];
-  return el('table', {class:'table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Canal'), el('th', {class:'n'}, 'Solicitudes'), el('th', {class:'n'}, 'Respondidas'), el('th', {class:'n'}, '≤ 60 min'), el('th', {class:'n'}, 'Espera prom.'))),
-    el('tbody', {}, ...chs.map((c) => { const its = visible().filter((i) => i.ch === c), r = its.filter((i) => i.respondedAt !== null), f = r.filter((i) => waited(i) <= SLA).length, avg = its.length ? Math.round(its.reduce((s, i) => s + Math.max(0, waited(i)), 0) / its.length) : 0;
-      return el('tr', {}, el('td', {}, c), el('td', {class:'n num'}, String(its.length)), el('td', {class:'n num'}, String(r.length)), el('td', {class:'n num'}, r.length ? pct(f / r.length * 100) : '—'), el('td', {class:'n num'}, `${avg} min`)); })));
-}
-
-// ---------- Seguimiento comercial ----------
-function renderFollow() {
-  const box = $('#follow-list'); if (!box) return;
-  const open = state.items.filter((i) => i.status === 'Cotizada');
-  box.replaceChildren(...(open.length ? open.map((it) => { const mot = lossSelect('fm-' + it.id), age = nowMin - (it.respondedAt ?? nowMin);
-    return el('div', {class:'follow'}, el('div', {class:'f-main'}, el('div', {class:'d-top'}, el('div', {}, el('b', {}, whoOf(it)), el('div', {class:'small muted'}, `${it.id} · ${it.ch} · ${(it.quote && it.quote.sku) || 'sin referencia'}`)), el('b', {class:'num'}, it.quote && it.quote.value ? cop(it.quote.value) : '—')),
-      el('div', {class:'f-tl'}, el('span', {class:'on'}, `Cotizada hace ${age} min`), el('span', {}, 'Recordatorio 24 h'), el('span', {}, 'Recordatorio 48 h'))),
-      el('div', {class:'row-btns'}, el('button', {class:'btn btn-sm btn-steel', onclick: () => markWon(it)}, 'Ganada'), mot, el('button', {class:'btn btn-sm', onclick: () => markLost(it, mot.value)}, 'Perdida'), el('button', {class:'link small', onclick: () => openItem(it.id)}, 'Abrir conversación'))); })
-    : [el('div', {class:'empty'}, el('p', {}, 'No hay cotizaciones abiertas. Envíe una desde la bandeja para verla aquí.'), el('a', {class:'btn btn-sm', href:'#bandeja'}, 'Ir a la bandeja'))]));
-  const closed = state.items.filter((i) => i.status === 'Cerrada');
-  if ($('#follow-closed')) $('#follow-closed').replaceChildren(...(closed.length ? closed.map((it) => el('div', {class:'kv small closed-row'}, el('span', {}, el('b', {}, whoOf(it)), ` · ${it.id}`), chip(it.result === 'Ganada' ? `Ganada${it.quote && it.quote.value ? ' · ' + cop(it.quote.value) : ''}` : `Perdida · ${it.loss}`, it.result === 'Ganada' ? 'ok' : 'bad'))) : [el('p', {class:'muted small'}, 'Aún no hay cierres registrados hoy.')]));
-  if ($('#follow-loss')) { const c = closed.filter((i) => i.loss); $('#follow-loss').replaceChildren(c.length ? bars(LOSS.map((m) => ({label:m, value:c.filter((i) => i.loss === m).length, tone:'bad'}))) : el('p', {class:'muted small'}, 'Sin pérdidas registradas. El motivo es obligatorio al cerrar una cotización perdida.')); }
+function quoteResults() {
+  const q = D('cotizaciones'), won = q.filter((r) => r.estado === 'Ganada').length, lost = q.filter((r) => r.estado === 'Perdida');
+  const reasons = countBy(lost, (r) => r.motivo_perdida || 'Sin motivo');
+  return el('div', {style:'display:grid;gap:14px'}, seg([{label:'Ganadas', value:won, tone:'ok'}, {label:'Perdidas', value:lost.length, tone:'bad'}]),
+    lost.length ? bars(Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label:k, value:n, tone:'bad'}))) : null);
 }
 
 // ---------- Indicadores de rendimiento ----------
 function renderIndicators() {
-  const K = kpis();
-  if ($('#ind-kpis')) $('#ind-kpis').replaceChildren(...[K.fast, K.conv, K.attr, K.ident].map((k) => SKIN.indicatorCard ? SKIN.indicatorCard(k) : el('div', {class:'ind'}, donut(k.val, k.goal, 'actual'), el('div', {}, el('b', {}, k.label), el('span', {class:'small muted'}, `Línea base ${pct(k.base)} · meta ${pct(k.goal)}`), chip(k.val === null ? 'Sin datos aún' : k.val >= k.goal ? 'Cumple la meta' : k.val >= k.base ? 'Mejora sobre la base' : 'Bajo la línea base', kTone(k))))));
-  const vis = visible();
-  if ($('#ind-funnel')) { const f = [['Solicitudes', vis.length], ['Respondidas', vis.filter((i) => i.respondedAt !== null).length], ['Cotizadas o cerradas', vis.filter((i) => i.status === 'Cotizada' || i.status === 'Cerrada').length], ['Ganadas', K.won]];
-    $('#ind-funnel').replaceChildren(el('div', {class:'funnel'}, ...f.map(([l, v], i) => el('div', {class:'fn', style:`--w:${f[0][1] ? Math.max(8, v / f[0][1] * 100) : 8}%`}, el('i', {class: 'tone-' + ['navy', 'steel', 'steel', 'ok'][i]}), el('span', {}, l), el('b', {class:'num'}, String(v)))))); }
-  if ($('#ind-channel')) $('#ind-channel').replaceChildren(channelTable());
-  if ($('#ind-base')) $('#ind-base').replaceChildren(el('table', {class:'table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Indicador'), el('th', {class:'n'}, 'Línea base'), el('th', {class:'n'}, 'Hoy'), el('th', {class:'n'}, 'Meta'), el('th', {}, 'Estado'))),
-    el('tbody', {}, ...[K.fast, K.conv, K.attr, K.ident].map((k) => el('tr', {}, el('td', {}, k.label), el('td', {class:'n num'}, pct(k.base)), el('td', {class:'n num'}, k.val === null ? '—' : pct(k.val)), el('td', {class:'n num'}, pct(k.goal)), el('td', {}, chip(k.val === null ? 'Sin datos' : k.val >= k.goal ? 'Cumple' : k.val >= k.base ? 'Mejora' : 'Bajo base', kTone(k))))))),
-    el('p', {class:'note'}, 'Línea base: julio a septiembre de 2026. Exactitud de inventario en el expediente: 44,7 % (la hoja marcaba 284 unidades cuando había 127).'));
+  const K = liveKpis();
+  $('#ind-kpis').replaceChildren(...[K.cierre, K.taller, K.particular, K.auto].filter(Boolean).map((k) => el('div', {class:'ind'}, donut(k.val, k.goal, 'actual'), el('div', {}, el('b', {}, k.label), el('span', {class:'small muted'}, `Línea base ${fmtK(k, k.base)} · meta ${fmtK(k, k.goal)}`), chip(kStatus(k), kTone(k))))));
+  if (has('cotizaciones')) {
+    const q = D('cotizaciones'), inter = D('interacciones');
+    const f = [has('interacciones') ? ['Interacciones', inter.length] : null, has('interacciones') ? ['Con cotización', inter.filter((i) => i.cotizacion_id).length] : null, ['Cotizaciones', q.length], ['Ganadas', q.filter((r) => r.estado === 'Ganada').length]].filter(Boolean);
+    $('#ind-funnel').replaceChildren(el('div', {class:'funnel'}, ...f.map(([l, v], i) => el('div', {class:'fn', style:`--w:${f[0][1] ? Math.max(8, v / f[0][1] * 100) : 8}%`}, el('i', {class:'tone-' + (i === f.length - 1 ? 'ok' : i === 0 ? 'navy' : 'steel')}), el('span', {}, l), el('b', {class:'num'}, String(v))))));
+    $('#ind-channel').replaceChildren(channelTable());
+  }
+  if (has('v_kpis')) {
+    const live = {tasa_cierre_pct: K.cierre, conversion_taller_pct: K.taller, conversion_particular_pct: K.particular, cotizaciones_con_origen_pct: K.origen, respuestas_automaticas_pct: K.auto, tiempo_respuesta_mediana_h: K.tiempo, margen_bruto_pct: K.margen};
+    $('#ind-base').replaceChildren(el('table', {class:'table'}, ...table(['Indicador', 'Línea base', 'Hoy', 'Meta'], D('v_kpis').map((r) => {
+      const k = live[r.indicador], h = r.indicador.endsWith('_h');
+      const f = (v) => v === null || v === undefined ? '—' : h ? `${num(v)} h` : r.indicador.endsWith('_pct') ? pct(v) : num(v, 2);
+      return el('tr', {}, el('td', {}, el('div', {}, r.indicador.replace(/_/g, ' ')), el('div', {class:'small muted'}, r.descripcion || '')), el('td', {class:'n num'}, f(r.linea_base)), el('td', {class:'n num'}, k ? f(k.val) : '—'), el('td', {class:'n num'}, f(r.meta)));
+    }), {numeric:[1, 2, 3]})), el('p', {class:'note'}, 'Línea base: julio a septiembre de 2026. Metas en la tabla metas; las edita gerencia.'));
+  }
+  if (has('v_recuperadas')) {
+    const r = one('v_recuperadas'), vc = one('v_venta_cruzada'), ab = D('v_ab_recordatorio');
+    $('#ind-mvp').replaceChildren(el('div', {class:'g g-3'},
+      kpiCard({label:'Recuperadas tras recordatorio', unit:'pct', val: r ? r.valor_actual : null, base: r ? r.linea_base : null, n: has('recordatorios') ? D('recordatorios').length : undefined}),
+      has('v_venta_cruzada') ? kpiCard({label:'Venta cruzada aceptada', unit:'pct', val: vc ? vc.valor_actual : null, base: vc ? vc.linea_base : null, n: has('ventas_cruzadas') ? D('ventas_cruzadas').length : undefined}) : null,
+      el('div', {}, el('b', {}, 'A/B del recordatorio'), ab.length ? bars(ab.map((x) => ({label:`Variante ${x.variante}`, value:x.conversion})), {max:100, fmt:pct}) : empty('Sin recordatorios registrados.'))));
+  }
+}
+function channelTable() {
+  const by = {}; D('cotizaciones').forEach((q) => { (by[q.canal] = by[q.canal] || []).push(q); });
+  const rows = Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([c, qs]) => { const won = qs.filter((q) => q.estado === 'Ganada').length, hs = qs.map((q) => q.horas_respuesta).filter((h) => h !== null);
+    return el('tr', {}, el('td', {}, c), el('td', {class:'n num'}, String(qs.length)), el('td', {class:'n num'}, String(won)), el('td', {class:'n num'}, pct(won / qs.length * 100)), el('td', {class:'n num'}, hs.length ? `${num(median(hs))} h` : '—')); });
+  return el('table', {class:'table'}, ...table(['Canal', 'Cotizaciones', 'Ganadas', 'Conversión', 'Mediana respuesta'], rows, {numeric:[1, 2, 3, 4]}));
 }
 
 // ---------- Campañas ----------
 function renderCampaigns() {
-  const box = $('#camp-table'); if (!box) return;
-  const codes = [...Object.keys(CAMPAIGNS), 'WEB'];
-  const rows = codes.map((c) => { const its = state.items.filter((i) => i.cmp === c && (i.arrived <= nowMin || i.night)), cl = its.filter((i) => i.status === 'Cerrada'), won = cl.filter((i) => i.result === 'Ganada'), sales = its.filter((i) => i.result === 'Ganada' || i.status === 'Pedido').reduce((s, i) => s + (i.quote ? i.quote.value : 0), 0);
-    return {c, name: c === 'WEB' ? 'Sitio web (directo)' : CAMPAIGNS[c], n: its.length, cl: cl.length, won: won.length, sales, link: c.includes('-') && c.length > 6 ? `${SKIN.commerceFile || 'carsystem-comercial-A-premium-automotive.html'}?campaign=${c}` : null}; });
-  box.replaceChildren(el('thead', {}, el('tr', {}, ...['Código', 'Campaña', 'Solicitudes', 'Cerradas', 'Ganadas', 'Conversión', 'Ventas atribuidas', 'Enlace de prueba'].map((h, i) => el('th', {class: i >= 2 && i <= 6 ? 'n' : ''}, h)))),
-    el('tbody', {}, ...rows.map((r) => el('tr', {}, el('td', {class:'mono'}, r.c), el('td', {}, r.name), el('td', {class:'n num'}, String(r.n)), el('td', {class:'n num'}, String(r.cl)), el('td', {class:'n num'}, String(r.won)), el('td', {class:'n num'}, r.cl ? pct(r.won / r.cl * 100) : '—'), el('td', {class:'n num'}, r.sales ? cop(r.sales) : '—'), el('td', {}, r.link ? el('a', {class:'link small', href:r.link, target:'_blank', rel:'noopener'}, 'Abrir enlace') : el('span', {class:'muted small'}, '—'))))));
-  if ($('#camp-chart')) $('#camp-chart').replaceChildren(bars(rows.filter((r) => r.n).sort((a, b) => b.n - a.n).map((r) => ({label: `${r.c}`, value:r.n, note:r.name, tone: r.c === 'WEB' ? 'navy' : 'steel'}))));
-  if ($('#camp-attr')) { const K = kpis(); $('#camp-attr').replaceChildren(kpiCard(K.attr), el('p', {class:'note'}, 'Convención de códigos: CANAL-PÚBLICO-TEMA, en mayúsculas, sin tildes ni espacios. Los enlaces abren el portal comercial y crean la solicitud con su origen.')); }
+  if (has('v_cotizaciones_origen')) { const co = one('v_cotizaciones_origen'); $('#camp-attr').replaceChildren(kpiCard({label:'Interacciones con código de campaña', unit:'pct', val: co ? co.valor_actual : null, base: co ? co.linea_base : null, goal: co ? co.meta : null}), el('p', {class:'note'}, 'Porcentaje de interacciones registradas con campana_id. La meta es que toda solicitud llegue con su origen.')); }
+  if (!has('campanas')) return;
+  const roas = Object.fromEntries(D('v_roas_campana').map((r) => [r.campana_id, r.roas]));
+  const camps = D('campanas');
+  $('#camp-chart').replaceChildren(camps.length ? bars(camps.map((c) => ({label:c.campana_id, value:c.cotizaciones_con_origen || 0, note:c.nombre}))) : empty('Sin campañas.'));
+  $('#camp-table').replaceChildren(...table(['Código', 'Campaña', 'Canal', 'Periodo', 'Inversión', 'Alcance', 'Clics', 'Mensajes', 'Cotizaciones', 'Ventas', 'Valor ventas', 'ROAS'],
+    camps.map((c) => el('tr', {}, el('td', {class:'mono'}, c.campana_id), el('td', {}, el('b', {}, c.nombre), el('div', {class:'small muted'}, c.objetivo_declarado || '')), el('td', {}, c.canal || '—'), el('td', {class:'small'}, `${fmtDate(c.fecha_inicio)} – ${fmtDate(c.fecha_fin)}`),
+      el('td', {class:'n num'}, c.inversion_cop ? cop(c.inversion_cop) : '—'), el('td', {class:'n num'}, (c.alcance ?? 0).toLocaleString('es-CO')), el('td', {class:'n num'}, String(c.clics ?? '—')), el('td', {class:'n num'}, String(c.mensajes_recibidos_plataforma ?? '—')),
+      el('td', {class:'n num'}, String(c.cotizaciones_con_origen ?? '—')), el('td', {class:'n num'}, String(c.ventas_con_origen ?? '—')), el('td', {class:'n num'}, c.valor_ventas_con_origen_cop ? cop(c.valor_ventas_con_origen_cop) : '—'), el('td', {class:'n num'}, roas[c.campana_id] !== undefined ? `${num(roas[c.campana_id], 2)}×` : '—'))),
+    {numeric:[4, 5, 6, 7, 8, 9, 10, 11]}));
+  if (has('publicaciones')) $('#camp-posts').replaceChildren(...table(['Post', 'Fecha', 'Red', 'Formato', 'Tema', 'Campaña', 'Pagada', 'Alcance', 'Interacciones', 'Clics', 'Mensajes'],
+    D('publicaciones').slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).map((p) => el('tr', {title: p.texto || ''}, el('td', {class:'mono'}, p.post_id), el('td', {class:'small'}, fmtDate(p.fecha)), el('td', {}, p.red || '—'), el('td', {}, p.formato || '—'), el('td', {}, p.tema || '—'), el('td', {class:'mono'}, p.campana_id || '—'), el('td', {}, p.pagada || '—'),
+      el('td', {class:'n num'}, (p.alcance ?? 0).toLocaleString('es-CO')), el('td', {class:'n num'}, String(p.interacciones ?? '—')), el('td', {class:'n num'}, String(p.clics_enlace ?? '—')), el('td', {class:'n num'}, String(p.mensajes_directos ?? '—')))),
+    {numeric:[7, 8, 9, 10]}));
 }
 
-// ---------- Inventario, reservas, lector y despachos ----------
-function renderInventory() {
-  if ($('#inv-flow')) $('#inv-flow').replaceChildren(unitFlow());
-  const t = $('#inv-table'); if (t) {
-    const q = UI.invQ.toLowerCase(), rows = PRODUCTS.filter((p) => (!q || `${p.sku} ${p.name} ${p.brand}`.toLowerCase().includes(q)) && (!UI.invLow || avail(p.sku) <= p.min));
-    t.replaceChildren(el('thead', {}, el('tr', {}, el('th', {}, 'Referencia'), ...ST.map((s) => el('th', {class:'n'}, s === 'En proceso de venta' ? 'En proceso' : s)), el('th', {class:'n'}, 'Mínimo'), el('th', {}, 'Estado'))),
-      el('tbody', {}, ...rows.map((p) => { const c = ST.map((s) => state.units.filter((u) => u.sku === p.sku && u.status === s).length), low = c[0] <= p.min;
-        return el('tr', {class:'click', onclick: () => { $('#trace-q') && ($('#trace-q').value = p.sku); renderTrace(); }}, el('td', {}, el('div', {class:'prodcell'}, photo(p.sku, true), el('span', {}, el('b', {}, p.name), el('span', {class:'mono muted'}, p.sku)))), ...c.map((n, i) => el('td', {class:'n num ' + (i === 0 ? 'strong' : n ? '' : 'zero')}, String(n))), el('td', {class:'n num'}, String(p.min)), el('td', {}, low ? chip(c[0] === 0 ? 'Agotado' : `Reponer · ${p.repo} días`, c[0] === 0 ? 'bad' : 'warn') : chip('OK', 'ok'))); })));
-  }
-  renderTrace();
-}
-function renderTrace() {
-  const box = $('#trace'); if (!box) return;
-  const q = ($('#trace-q')?.value || '').trim().toUpperCase();
-  if (!q) { box.replaceChildren(el('p', {class:'muted small'}, 'Escriba o lea un código para ver dónde está la unidad y por qué estados pasó.')); return; }
-  const unit = state.units.find((u) => u.code === q);
-  if (unit) { const lbl = el('div', {class:'label'}); lbl.innerHTML = barcode(unit.code); lbl.append(el('span', {class:'mono'}, unit.code), el('span', {class:'small'}, `${bySku(unit.sku).name} · Carsystem`));
-    box.replaceChildren(el('div', {class:'trace'}, lbl, el('div', {}, el('div', {class:'row-btns'}, chip(unit.status, ST_TONE[unit.status]), unit.ref ? chip(unit.ref, 'mute') : null), el('ol', {class:'hist'}, ...unit.hist.slice().reverse().map((h) => el('li', {}, el('b', {}, h.s), el('span', {class:'small muted'}, `${h.t} · ${h.by}`))))))); return; }
-  const p = bySku(q) || PRODUCTS.find((x) => q.length > 2 && x.name.toUpperCase().includes(q));
-  if (!p) { box.replaceChildren(el('div', {class:'alert alert-warn'}, 'Código no reconocido.')); return; }
-  const list = state.units.filter((u) => u.sku === p.sku);
-  box.replaceChildren(el('div', {class:'units'}, el('b', {}, `${p.name} · ${list.length} unidades`), el('div', {class:'unit-grid'}, ...list.map((u) => el('button', {type:'button', class:'unit tone-b-' + ST_TONE[u.status], title:`${u.code} · ${u.status}`, onclick: () => { $('#trace-q').value = u.code; renderTrace(); }}, u.code.slice(-4))))));
-}
-function renderReservations() {
-  const box = $('#res-table'); if (!box) return;
-  const groups = {}; state.units.filter((u) => u.status === 'En proceso de venta').forEach((u) => { const k = `${u.ref}|${u.sku}`; (groups[k] = groups[k] || {ref:u.ref, sku:u.sku, units:[]}).units.push(u); });
-  const rows = Object.values(groups);
-  box.replaceChildren(el('thead', {}, el('tr', {}, ...['Reserva', 'Cliente', 'Referencia', 'Unidades', 'Desde', 'Acciones'].map((h, i) => el('th', {class: i === 3 ? 'n' : ''}, h)))),
-    el('tbody', {}, ...(rows.length ? rows.map((g) => { const it = state.items.find((i) => i.id === g.ref), p = bySku(g.sku), since = g.units[0].hist.at(-1).t;
-      return el('tr', {}, el('td', {class:'mono'}, g.ref || '—'), el('td', {}, it ? whoOf(it) : el('span', {class:'muted'}, 'Reserva manual')), el('td', {}, el('b', {}, p.name), el('div', {class:'mono small muted'}, g.sku)), el('td', {class:'n num'}, String(g.units.length)), el('td', {class:'small'}, since),
-        el('td', {}, el('div', {class:'row-btns'}, el('button', {class:'btn btn-sm btn-steel', onclick: () => { const n = moveUnits(g.sku, g.units.length, 'Vendido', g.ref, 'Venta confirmada', {from:'En proceso de venta', ref:g.ref}); if (it && it.status === 'Cotizada') { it.status = 'Cerrada'; it.result = 'Ganada'; } toast(`${n} unidad(es) de ${g.sku} pasan a Vendido.`, 'ok'); commit(); }}, 'Confirmar venta'), el('button', {class:'btn btn-sm', onclick: () => { const n = moveUnits(g.sku, g.units.length, 'Disponible', null, 'Reserva liberada', {from:'En proceso de venta', ref:g.ref}); toast(`${n} unidad(es) de ${g.sku} vuelven a Disponible.`); commit(); }}, 'Liberar')))); })
-      : [el('tr', {}, el('td', {colspan:'6', class:'empty'}, 'No hay unidades reservadas.'))])));
-  if ($('#res-form') && !$('#res-form').childElementCount) {
-    const sku = el('select', {class:'inp', id:'res-sku'}, ...PRODUCTS.map((p) => el('option', {value:p.sku}, `${p.sku} · ${p.name}`))), qty = el('input', {class:'inp', id:'res-qty', type:'number', min:'1', value:'1'}), ref = el('input', {class:'inp', id:'res-ref', placeholder:'S-104'});
-    $('#res-form').append(el('form', {class:'res-form', onsubmit: (e) => { e.preventDefault(); const r = ref.value.trim().toUpperCase(); if (!r) { toast('Indique la cotización o pedido de la reserva.', 'bad'); ref.focus(); return; } const n = moveUnits(sku.value, Math.max(1, Number(qty.value) || 1), 'En proceso de venta', r, 'Reserva manual'); toast(n ? `${n} unidad(es) reservadas para ${r}.` : 'No hay unidades disponibles para reservar.', n ? 'ok' : 'bad'); commit(); }},
-      el('label', {class:'f'}, 'Referencia', sku), el('label', {class:'f'}, 'Cantidad', qty), el('label', {class:'f'}, 'Cotización o pedido', ref), el('button', {class:'btn btn-navy', type:'submit'}, 'Reservar')));
-  }
-  if ($('#res-sum')) { const total = state.units.filter((u) => u.status === 'En proceso de venta'); $('#res-sum').replaceChildren(el('b', {class:'num'}, String(total.length)), el('span', {}, ' unidades reservadas · valor ', el('b', {class:'num'}, cop(total.reduce((s, u) => s + bySku(u.sku).price, 0))))); }
-}
-const MODES = [
-  ['recibir', 'Recibir mercancía', 'Crea la unidad en Disponible e imprime su etiqueta'],
-  ['reservar', 'Reservar para cotización', 'Disponible → En proceso de venta'],
-  ['vender', 'Confirmar venta', 'En proceso o Disponible → Vendido'],
-  ['despachar', 'Entregar al transportador', 'Vendido → En reparto'],
-  ['entregar', 'Registrar entrega', 'En reparto → Recibido, con soporte'],
-  ['consultar', 'Solo consultar', 'Estado e historial, sin cambios'],
-];
-const MODE_TO = {reservar:'En proceso de venta', vender:'Vendido', despachar:'En reparto', entregar:'Recibido'};
-const inv = {mode:'despachar', log:[], lastSource:null, label:null};
-function renderScanner() {
-  if (!$('#inv-modes')) return;
-  $('#inv-modes').replaceChildren(...MODES.map(([id, label, sub]) => el('label', {class:'mode', for:'m-' + id}, el('input', {type:'radio', name:'inv-mode', id:'m-' + id, value:id, checked: inv.mode === id, onchange: () => { inv.mode = id; renderScanExtra(); $('#scan-in').focus(); }}), el('span', {}, el('b', {}, label), el('small', {}, sub)))));
-  renderScanExtra(); renderScanLog();
-}
-function renderScanExtra() {
-  const box = $('#inv-extra'); if (!box) return; const m = inv.mode;
-  const refIn = (ph) => el('label', {class:'f', for:'inv-ref'}, 'Referencia (cotización o pedido)', el('input', {id:'inv-ref', class:'inp', autocomplete:'off', placeholder: ph}));
-  if (m === 'reservar' || m === 'vender') box.replaceChildren(refIn(m === 'reservar' ? 'S-104' : 'V-M120'));
-  else if (m === 'despachar') box.replaceChildren(el('label', {class:'f', for:'inv-carrier'}, 'Transportador', el('select', {id:'inv-carrier', class:'inp'}, el('option', {}, 'Ruta 10:00 a. m.'), el('option', {}, 'Ruta 3:00 p. m.'), el('option', {}, 'Mensajería externa'))));
-  else if (m === 'entregar') box.replaceChildren(el('label', {class:'f', for:'inv-proof'}, 'Soporte de entrega (obligatorio)', el('input', {id:'inv-proof', class:'inp', autocomplete:'off', placeholder:'Guía, nombre de quien recibe o foto de la firma'})));
-  else box.replaceChildren();
-}
-function renderScanLog() {
-  const r = $('#reader'); if (r) r.replaceChildren(el('span', {class:'reader-on'}, el('i', {}), 'Lector en modo teclado listo'), inv.lastSource ? chip(inv.lastSource === 'lector' ? 'Última lectura: lector' : inv.lastSource === 'simulado' ? 'Última lectura: simulada' : 'Última lectura: digitada', inv.lastSource === 'lector' ? 'ok' : 'steel') : null);
-  const first = (sku, s) => state.units.find((u) => u.sku === sku && u.status === s);
-  const samples = [['Producto', 'FR-101'], ['Disponible', (first('SU-301', 'Disponible') || {}).code], ['Vendido', (first('FI-602', 'Vendido') || {}).code], ['En reparto', (first('RE-501', 'En reparto') || {}).code], ['No existe', 'ZX-999']].filter(([, c]) => c);
-  if ($('#inv-samples')) $('#inv-samples').replaceChildren(...samples.map(([t, c]) => el('button', {type:'button', class:'sample', title:t, onclick: () => scan(c, 'simulado')}, el('span', {class:'mono'}, c), el('small', {}, t))));
-  if ($('#inv-log')) $('#inv-log').replaceChildren(...(inv.log.length ? inv.log.map((l) => el('li', {class: l.ok ? 'ok' : 'bad'}, el('span', {class:'mono'}, l.code), el('span', {}, l.text), el('small', {}, l.t))) : [el('li', {class:'muted small'}, 'Aún no hay lecturas en esta sesión.')]));
-  if ($('#inv-label')) { if (inv.label) { const l = el('div', {class:'label'}); l.innerHTML = barcode(inv.label); l.append(el('span', {class:'mono'}, inv.label), el('span', {class:'small'}, `${bySku(inv.label.slice(0, 6)).name} · Carsystem`)); $('#inv-label').replaceChildren(el('span', {class:'small muted'}, 'Etiqueta lista para imprimir'), l); } else $('#inv-label').replaceChildren(el('span', {class:'small muted'}, 'Al recibir mercancía aparece aquí la etiqueta de la unidad.')); }
-}
-function logScan(ok, code, text) { inv.log.unshift({ok, code, text, t: hhmm(nowMin)}); inv.log = inv.log.slice(0, 12); }
-function scan(raw, source) {
-  const code = raw.trim().toUpperCase(); if (!code) return;
-  inv.lastSource = source; const m = inv.mode;
-  const unit = state.units.find((u) => u.code === code), prod = bySku(code);
-  if (!unit && !prod) { logScan(false, code, 'Código no reconocido. Revise la etiqueta o regístrelo como producto nuevo.'); return renderScanLog(); }
-  if (m === 'consultar') { if ($('#trace-q')) $('#trace-q').value = code; logScan(true, code, unit ? `Consulta: ${unit.status}` : `Consulta: ${avail(code)} disponibles`); renderTrace(); return renderScanLog(); }
-  if (m === 'recibir') {
-    if (!prod) { logScan(false, code, `${code} ya existe: para recibir, lea el código del producto (${unit.sku}), no el de una unidad.`); return renderScanLog(); }
-    const u = newUnit(prod.sku, 'Recepción de proveedor'); inv.label = u.code; if ($('#trace-q')) $('#trace-q').value = u.code;
-    logScan(true, u.code, `Recibida 1 unidad de ${prod.name}. Etiqueta lista para imprimir.`); return commit();
-  }
-  const to = MODE_TO[m], ref = ($('#inv-ref') && $('#inv-ref').value.trim().toUpperCase()) || null;
-  const extra = m === 'despachar' ? {carrier: $('#inv-carrier').value} : m === 'entregar' ? {soporte: $('#inv-proof').value.trim()} : {};
-  if (m === 'entregar' && !extra.soporte) { logScan(false, code, 'Falta el soporte de entrega: escriba la guía o quién recibe antes de leer.'); $('#inv-proof').focus(); return renderScanLog(); }
-  if (unit) {
-    if (!FROM[to].includes(unit.status)) { logScan(false, code, `Esta unidad está en "${unit.status}"; no puede pasar a "${to}".`); return renderScanLog(); }
-    setStatus(unit, to, ref, MODES.find((x) => x[0] === m)[1], extra); if ($('#trace-q')) $('#trace-q').value = unit.code;
-    logScan(true, code, `${bySku(unit.sku).name}: ${to}${unit.ref ? ' · ' + unit.ref : ''}`);
+// ---------- Bandeja de asesores ----------
+const SOL_ESTADOS = ['abierta', 'cotizada', 'ganada', 'perdida'];
+const SOL_TONE = {abierta:'navy', cotizada:'steel', ganada:'ok', perdida:'bad'};
+const sortedSolicitudes = () => D('solicitudes').slice().sort((a, b) => SOL_ESTADOS.indexOf(a.estado) - SOL_ESTADOS.indexOf(b.estado) || (b.fecha_hora || '').localeCompare(a.fecha_hora || ''));
+const sortedInteracciones = () => D('interacciones').slice().sort((a, b) => `${b.fecha} ${b.hora_entrada}`.localeCompare(`${a.fecha} ${a.hora_entrada}`));
+function renderInbox() {
+  const sources = [['solicitudes', 'Solicitudes'], ['interacciones', 'Interacciones']];
+  $('#inbox-filters').replaceChildren(...sources.map(([k, t]) => el('button', {type:'button', class:'pill', 'aria-pressed': String(UI.src === k), onclick: () => { UI.src = k; UI.sel = null; renderInbox(); renderDetail(); }}, t, el('small', {class:'num'}, String(D(k).length)))));
+  const box = $('#inbox');
+  if (UI.src === 'solicitudes') {
+    const list = sortedSolicitudes();
+    $('#inbox-count').textContent = `${list.filter((s) => s.estado === 'abierta').length} abiertas`;
+    box.replaceChildren(...(list.length ? list.map((s) => el('li', {}, el('button', {type:'button', 'aria-current': String(UI.sel === s.solicitud_id), onclick: () => { UI.sel = s.solicitud_id; renderInbox(); renderDetail(); }},
+      el('div', {class:'row1'}, el('span', {class:'who'}, s.cliente_nombre), el('span', {class:'when'}, (s.fecha_hora || '').slice(0, 16))),
+      el('div', {class:'snip'}, `${s.cantidad} × ${productName(s.sku)} (${s.sku})`),
+      el('div', {class:'row3'}, chip(s.canal, 'mute'), chip(s.estado, SOL_TONE[s.estado]), s.codigo_campana ? chip(s.codigo_campana, 'steel') : null))))
+      : [el('li', {class:'empty'}, 'Aún no hay solicitudes. El MVP las registra en la tabla solicitudes.')]));
   } else {
-    const n = moveUnits(prod.sku, 1, to, ref, MODES.find((x) => x[0] === m)[1], {extra});
-    if (!n) { logScan(false, code, `No hay unidades de ${prod.sku} en ${FROM[to].join(' o ')} para pasar a "${to}".`); return renderScanLog(); }
-    logScan(true, code, `1 unidad de ${prod.name}: ${to}${ref ? ' · ' + ref : ''}`);
+    const list = sortedInteracciones();
+    $('#inbox-count').textContent = `${list.length} registradas`;
+    box.replaceChildren(...(list.length ? list.map((i) => el('li', {}, el('button', {type:'button', 'aria-current': String(UI.sel === i.interaccion_id), onclick: () => { UI.sel = i.interaccion_id; renderInbox(); renderDetail(); }},
+      el('div', {class:'row1'}, el('span', {class:'who'}, clientName(i.cliente_id)), el('span', {class:'when'}, `${fmtDate(i.fecha)} ${i.hora_entrada || ''}`)),
+      el('div', {class:'snip'}, `${i.motivo || '—'}${i.sku_consultado ? ' · ' + i.sku_consultado : ''}`),
+      el('div', {class:'row3'}, chip(i.canal || '—', 'mute'), i.resultado ? chip(i.resultado, 'steel') : null, i.campana_id ? chip(i.campana_id, 'navy') : null))))
+      : [el('li', {class:'empty'}, 'Sin interacciones registradas.')]));
   }
-  if (m === 'entregar') $('#inv-proof').value = '';
-  commit();
 }
-function bindScanner() {
-  const input = $('#scan-in'); if (!input) return; let times = [];
-  input.addEventListener('keydown', (e) => { times.push(performance.now()); if (e.key === 'Enter') { e.preventDefault(); const fast = times.length > 4 && (times.at(-1) - times[0]) / times.length < 35; scan(input.value, fast ? 'lector' : 'teclado'); input.value = ''; times = []; } });
-  // Lector HID: las lecturas llegan aunque el cursor esté en otra parte de la vista
-  let buf = '', lastT = 0;
-  document.addEventListener('keydown', (e) => {
-    if (!['lector', 'inventario', 'despachos'].includes(UI.page)) return;
-    const tag = (document.activeElement && document.activeElement.tagName) || '';
-    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
-    const now = performance.now(); if (now - lastT > 60) buf = ''; lastT = now;
-    if (e.key === 'Enter') { if (buf.length >= 5) { if (UI.page !== 'lector') location.hash = '#lector'; scan(buf, 'lector'); } buf = ''; return; }
-    if (e.key.length === 1) buf += e.key;
-  });
-}
-function renderDispatch() {
-  const ob = $('#disp-orders'); if (ob) { const pend = state.orders.filter((o) => o.status < 3);
-    ob.replaceChildren(...(pend.length ? pend.map((o) => el('div', {class:'disp'}, el('div', {class:'d-top'}, el('div', {}, el('b', {}, `Pedido ${o.id}`), el('div', {class:'small muted'}, `${o.client && CLIENTS[o.client] ? CLIENTS[o.client].name : o.user || ''} · ${o.lines.map((l) => `${l.qty} × ${l.sku}`).join(', ')}`)), el('div', {class:'row-btns'}, chip(o.route ? o.route.replace('ruta de las ', 'Ruta ') : 'Sin ruta', 'steel'), el('b', {class:'num'}, cop(o.total)))), tracker(o), el('div', {class:'row-btns'}, el('button', {class:'btn btn-sm btn-steel', onclick: () => advanceOrder(o)}, `Marcar: ${STAGES[o.status + 1]}`), o.backorder ? chip('Asignación parcial: ' + o.backorder.join(', '), 'warn') : null)))
-      : [el('div', {class:'empty'}, el('p', {}, 'No hay pedidos web por despachar.'), el('span', {class:'small muted'}, 'Haga una compra en el portal comercial para verla aquí.'))])); }
-  const ub = $('#disp-units'); if (ub) {
-    const grp = (status) => { const g = {}; state.units.filter((u) => u.status === status).forEach((u) => { const k = `${u.ref}|${u.sku}`; (g[k] = g[k] || {ref:u.ref, sku:u.sku, n:0, carrier:u.carrier}).n++; }); return Object.values(g); };
-    const vend = grp('Vendido'), rep = grp('En reparto');
-    ub.replaceChildren(el('h4', {}, `Por despachar (${vend.reduce((s, g) => s + g.n, 0)} unidades)`), ...vend.map((g) => { const sel = el('select', {class:'inp inp-sm'}, el('option', {}, 'Ruta 10:00 a. m.'), el('option', {}, 'Ruta 3:00 p. m.'), el('option', {}, 'Mensajería externa'));
-      return el('div', {class:'disp-row'}, el('span', {}, el('b', {}, `${g.n} × ${bySku(g.sku).name}`), el('small', {class:'mono muted'}, `${g.sku} · ${g.ref || '—'}`)), sel, el('button', {class:'btn btn-sm btn-navy', onclick: () => { moveUnits(g.sku, g.n, 'En reparto', g.ref, 'Despacho', {extra:{carrier: sel.value}, ref:g.ref}); toast(`${g.n} unidad(es) en reparto · ${sel.value}.`, 'ok'); commit(); }}, 'Despachar')); }),
-      vend.length ? null : el('p', {class:'muted small'}, 'Nada pendiente.'),
-      el('h4', {}, `En reparto (${rep.reduce((s, g) => s + g.n, 0)} unidades)`), ...rep.map((g) => { const pr = el('input', {class:'inp inp-sm', placeholder:'Guía o quién recibe'});
-        return el('div', {class:'disp-row'}, el('span', {}, el('b', {}, `${g.n} × ${bySku(g.sku).name}`), el('small', {class:'mono muted'}, `${g.sku} · ${g.ref || '—'} · ${g.carrier || ''}`)), pr, el('button', {class:'btn btn-sm', onclick: () => { if (!pr.value.trim()) { toast('El soporte de entrega es obligatorio.', 'bad'); pr.focus(); return; } moveUnits(g.sku, g.n, 'Recibido', g.ref, 'Entrega', {extra:{soporte: pr.value.trim()}, ref:g.ref}); toast('Entrega registrada con soporte.', 'ok'); commit(); }}, 'Entregado')); }),
-      rep.length ? null : el('p', {class:'muted small'}, 'Nada en ruta.'));
+const ficha = (pairs) => el('dl', {class:'ficha'}, ...pairs.map(([t, v]) => el('div', {}, el('dt', {}, t), el('dd', {}, v === null || v === undefined || v === '' ? '—' : v))));
+function renderDetail() {
+  const box = $('#detail');
+  if (UI.src === 'solicitudes') {
+    const s = D('solicitudes').find((x) => x.solicitud_id === UI.sel);
+    if (!s) { box.replaceChildren(el('div', {class:'card empty'}, D('solicitudes').length ? 'Elija una solicitud de la bandeja.' : 'Las solicitudes nuevas del MVP aparecerán aquí.')); return; }
+    const p = product(s.sku), inv = byId('inventario', 'sku')[s.sku], resp = D('respuestas').filter((r) => r.solicitud_id === s.solicitud_id);
+    const head = el('div', {class:'card d-head'},
+      el('div', {class:'d-top'}, el('div', {}, el('span', {class:'mono muted'}, `Solicitud ${s.solicitud_id}`), el('h2', {}, s.cliente_nombre), el('div', {class:'muted small'}, `${s.canal} · ${s.fecha_hora || ''}`)), el('div', {class:'row-btns'}, chip(s.estado, SOL_TONE[s.estado]), s.codigo_campana ? chip(`Origen: ${s.codigo_campana}`, 'steel') : chip('Sin código de campaña', 'mute'))),
+      ficha([['Tipo de cliente', s.tipo_cliente], ['Referencia', `${s.sku} · ${productName(s.sku)}`], ['Cantidad', String(s.cantidad)], ['Precio de lista', p ? cop(p.precio_cop * s.cantidad) : null], ['Existencias', inv ? `${inv.stock_fisico ?? 0} (mínimo ${inv.stock_minimo ?? '—'})` : null], ['Ley 1581', s.acepta_ley1581 ? 'Autorizado' : 'Sin autorización'], ['Motivo', s.motivo]]));
+    const alerts = [!s.acepta_ley1581 ? el('div', {class:'alert alert-warn'}, 'Sin autorización de tratamiento de datos (Ley 1581): no continuar hasta obtenerla.') : null,
+      inv && inv.stock_minimo !== null && (inv.stock_fisico ?? 0) < s.cantidad ? el('div', {class:'alert alert-bad'}, `Solo hay ${inv.stock_fisico ?? 0} unidades en el conteo físico. Reposición en ${inv.tiempo_reposicion_dias ?? '—'} días.`) : null];
+    const answers = el('div', {class:'card thread'}, el('h3', {}, 'Respuestas'), ...(resp.length ? resp.map((r) => el('div', {class:'msg out'}, `${r.tipo === 'automatica' ? 'Automática' : 'Asesor'} · ${r.enviada_en || ''}${r.precio_calculado !== null ? ` · ${cop(r.precio_calculado)}` : ''}${r.vigencia_hasta ? ` · vigente hasta ${fmtDate(r.vigencia_hasta)}` : ''}${r.segundos_respuesta !== null ? ` · ${r.segundos_respuesta} s` : ''}`)) : [empty('Sin respuestas registradas.')]));
+    box.replaceChildren(head, ...alerts, answers, canWrite('bandeja') ? statusForm(s) : el('div', {class:'alert alert-steel'}, 'Su rol solo puede consultar la bandeja.'));
+    return;
   }
-  if ($('#disp-routes')) { const r = (n) => state.units.filter((u) => u.status === 'En reparto' && (u.carrier || '').includes(n)).length;
-    $('#disp-routes').replaceChildren(...[['Ruta 10:00 a. m.', '10:00', nowMin < 9 * 60 + 15 ? 'Corte 9:15 a. m. · abierta' : 'Salió'], ['Ruta 3:00 p. m.', '3:00', nowMin < 14 * 60 ? 'Corte 2:00 p. m. · abierta' : 'Salió'], ['Mensajería externa', 'Mensajería', 'Según solicitud']].map(([t, k, s]) => el('div', {class:'route'}, icon('truck', 20), el('span', {}, el('b', {}, t), el('small', {}, s)), el('b', {class:'num'}, String(r(k)))))); }
+  const i = D('interacciones').find((x) => x.interaccion_id === UI.sel);
+  if (!i) { box.replaceChildren(el('div', {class:'card empty'}, 'Elija una interacción de la lista.')); return; }
+  const c = client(i.cliente_id), q = D('cotizaciones').find((x) => x.cotizacion_id === i.cotizacion_id);
+  box.replaceChildren(el('div', {class:'card d-head'},
+    el('div', {class:'d-top'}, el('div', {}, el('span', {class:'mono muted'}, i.interaccion_id), el('h2', {}, clientName(i.cliente_id)), el('div', {class:'muted small'}, `${i.motivo || '—'} · ${i.canal || '—'} · ${fmtDate(i.fecha)} ${i.hora_entrada || ''}`)), el('div', {class:'row-btns'}, i.resultado ? chip(i.resultado, 'steel') : null, chip(i.campana_id ? `Origen: ${i.campana_id}` : `Origen: ${i.origen_contacto || 'No registrado'}`, i.campana_id ? 'steel' : 'mute'))),
+    ficha([['Segmento', c ? c.segmento : 'Por identificar'], ['Vehículo o especialidad', c ? c.vehiculo_o_especialidad : null], ['Zona', c ? [c.ciudad, c.zona].filter(Boolean).join(' · ') : null], ['Pago', c ? c.condicion_pago : null], ['Datos personales', c ? c.autoriza_tratamiento_datos : null], ['Asesor', i.asesor_id],
+      ['Referencia consultada', i.sku_consultado ? `${i.sku_consultado} · ${productName(i.sku_consultado)}` : null], ['Primera respuesta', i.minutos_primera_respuesta !== null ? `${i.minutos_primera_respuesta} min` : null], ['Envío de precio', i.minutos_envio_precio !== null ? `${i.minutos_envio_precio} min` : null],
+      ['Cotización', q ? `${q.cotizacion_id} · ${q.estado}${q.motivo_perdida ? ' · ' + q.motivo_perdida : ''}` : i.cotizacion_id]])),
+    el('div', {class:'alert alert-steel'}, 'Interacción histórica (solo lectura).'));
+}
+function statusForm(s) {
+  const estado = el('select', {class:'inp', id:'s-estado'}, ...SOL_ESTADOS.map((e) => el('option', {value:e, selected: e === s.estado}, e)));
+  const motivo = el('input', {class:'inp', id:'s-motivo', value: s.motivo || '', placeholder:'Obligatorio si se perdió', maxlength:'200'});
+  const btn = el('button', {class:'btn btn-primary', type:'submit'}, 'Guardar');
+  return el('form', {class:'card form-card', onsubmit: async (e) => {
+    e.preventDefault();
+    const body = {estado: estado.value, motivo: motivo.value.trim() || null};
+    if (body.estado === 'perdida' && !body.motivo) { toast('El motivo es obligatorio al marcar una solicitud perdida.', 'bad'); motivo.focus(); return; }
+    btn.disabled = true;
+    try { await patch('solicitudes', s.solicitud_id, body); await reload('solicitudes'); toast(`Solicitud ${s.solicitud_id}: ${body.estado}.`, 'ok'); renderAllAdmin(); }
+    catch (ex) { toast(apiError(ex), 'bad'); btn.disabled = false; }
+  }}, el('h3', {}, 'Estado de la solicitud'), el('div', {class:'quote-grid'}, el('label', {class:'f', for:'s-estado'}, 'Estado', estado), el('label', {class:'f', for:'s-motivo'}, 'Motivo', motivo)), el('div', {class:'row-btns'}, btn, el('span', {class:'muted small'}, 'El cambio queda en la auditoría con su usuario.')));
+}
+
+// ---------- Gestión de cotizaciones ----------
+function renderQuotes() {
+  const sts = ['Todas', 'Ganada', 'Perdida'];
+  $('#quotes-filters').replaceChildren(...sts.map((s) => el('button', {type:'button', class:'pill', 'aria-pressed': String(UI.qStatus === s), onclick: () => { UI.qStatus = s; renderQuotes(); }}, s, el('small', {class:'num'}, String(qFilter(s, '').length)))));
+  const list = qFilter(UI.qStatus, UI.qSearch), sales = byId('ventas', 'cotizacion_id');
+  const value = (q) => sales[q.cotizacion_id] ? sales[q.cotizacion_id].valor_cop : product(q.sku) ? product(q.sku).precio_cop * q.cantidad : null;
+  $('#quotes-table').replaceChildren(...table(['Cotización', 'Fecha', 'Cliente', 'Canal', 'Referencia', 'Cant.', 'Valor', 'Respuesta', 'Resultado'],
+    list.map((q) => { const c = client(q.cliente_id);
+      return el('tr', {}, el('td', {class:'mono'}, q.cotizacion_id), el('td', {class:'small'}, fmtDate(q.fecha)), el('td', {}, el('b', {}, clientName(q.cliente_id)), el('div', {class:'small muted'}, c ? c.segmento : '')), el('td', {}, q.canal),
+        el('td', {}, el('span', {class:'mono'}, q.sku), el('div', {class:'small muted'}, productName(q.sku))), el('td', {class:'n num'}, String(q.cantidad)), el('td', {class:'n num'}, cop(value(q))),
+        el('td', {}, q.horas_respuesta === null ? '—' : chip(`${num(q.horas_respuesta)} h`, q.horas_respuesta <= 1 ? 'ok' : q.horas_respuesta <= 4 ? 'warn' : 'bad')),
+        el('td', {}, chip(q.estado, q.estado === 'Ganada' ? 'ok' : 'bad'), q.motivo_perdida ? el('div', {class:'small muted'}, q.motivo_perdida) : null)); }),
+    {numeric:[5, 6], emptyText:'Sin resultados para ese filtro.'}));
+  const won = list.filter((q) => q.estado === 'Ganada').reduce((s, q) => s + (sales[q.cotizacion_id] ? sales[q.cotizacion_id].valor_cop : 0), 0);
+  $('#quotes-sum').replaceChildren(el('span', {}, `${list.length} cotizaciones`), has('ventas') ? el('span', {}, ' · Vendido ', el('b', {class:'num'}, cop(won))) : null);
+}
+function qFilter(s, q) {
+  q = (q || '').toLowerCase();
+  return D('cotizaciones').filter((r) => (s === 'Todas' || r.estado === s) && (!q || `${r.cotizacion_id} ${clientName(r.cliente_id)} ${r.canal} ${r.sku} ${productName(r.sku)} ${r.motivo_perdida || ''}`.toLowerCase().includes(q))).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+}
+
+// ---------- Tiempos de respuesta ----------
+function renderTimes() {
+  const rows = D('v_tiempo_respuesta').filter((r) => r.horas_respuesta !== null), hs = rows.map((r) => r.horas_respuesta), K = liveKpis();
+  const fast = hs.filter((h) => h <= 1).length;
+  $('#sla-stats').replaceChildren(K.tiempo ? kpiCard(K.tiempo) : null, kpiCard({label:'Respondidas en 1 hora o menos', unit:'pct', val: hs.length ? fast / hs.length * 100 : null, n: hs.length}), K.auto ? kpiCard(K.auto) : null,
+    el('p', {class:'note'}, 'En el histórico, responder en una hora o menos se asocia con un cierre mucho mayor que responder después de 8 horas.'));
+  const b = [['≤ 1 h', (h) => h <= 1, 'ok'], ['1–4 h', (h) => h > 1 && h <= 4, 'warn'], ['4–8 h', (h) => h > 4 && h <= 8, 'bad'], ['8–24 h', (h) => h > 8 && h <= 24, 'bad'], ['> 24 h', (h) => h > 24, 'bad']];
+  $('#sla-hist').replaceChildren(hs.length ? columns(b.map(([l, f, t]) => ({label:l, value: hs.filter(f).length, tone:t}))) : empty('Sin tiempos registrados.'), el('p', {class:'note'}, 'Horas desde la solicitud hasta la respuesta con precio (cotizaciones).'));
+  if (has('cotizaciones')) $('#sla-channel').replaceChildren(channelTable());
+  const by = {}; rows.forEach((r) => { const m = (r.fecha || '').slice(0, 7); if (m) (by[m] = by[m] || []).push(r.horas_respuesta); });
+  const months = Object.keys(by).sort(), target = goal('tiempo_respuesta_mediana_h');
+  $('#sla-month').replaceChildren(months.length ? columns(months.map((m) => { const md = median(by[m]); return {label: `${monthLabel(m)} (${by[m].length})`, value: md, tone: target !== null && md <= target ? 'ok' : 'steel'}; }), {fmt: (v) => `${num(v)} h`}) : empty('Sin datos.'));
+}
+
+// ---------- Seguimiento comercial ----------
+function renderFollow() {
+  const rec = D('recordatorios').slice().sort((a, b) => (b.enviado_en || '').localeCompare(a.enviado_en || ''));
+  const sol = byId('solicitudes', 'solicitud_id');
+  $('#follow-list').replaceChildren(rec.length ? el('table', {class:'table'}, ...table(['Solicitud', 'Cliente', 'Variante', 'Enviado', 'Resultado'], rec.map((r) => el('tr', {}, el('td', {class:'mono'}, String(r.solicitud_id)), el('td', {}, sol[r.solicitud_id] ? sol[r.solicitud_id].cliente_nombre : '—'), el('td', {}, chip(r.variante, 'steel')), el('td', {class:'small'}, r.enviado_en || '—'), el('td', {}, r.resultado ? chip(r.resultado.replace('_', ' '), r.resultado === 'recuperada' ? 'ok' : r.resultado === 'rechazada' ? 'bad' : 'mute') : '—')))))
+    : el('div', {class:'empty'}, el('p', {}, 'Aún no hay recordatorios registrados.'), el('span', {class:'small muted'}, 'El MVP los registra en la tabla recordatorios (variantes A/B).')));
+  $('#follow-closed').replaceChildren(quoteResults().firstChild);
+  const lost = D('cotizaciones').filter((q) => q.estado === 'Perdida'), reasons = countBy(lost, (q) => q.motivo_perdida || 'Sin motivo');
+  $('#follow-loss').replaceChildren(lost.length ? bars(Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label:k, value:n, tone:'bad'}))) : empty('Sin cotizaciones perdidas.'));
+  $('#follow-pqr').replaceChildren(...table(['PQR', 'Fecha', 'Cliente', 'Tipo', 'Canal', 'Referencia', 'Descripción', 'Estado', 'Días'],
+    D('pqr').slice().sort((a, b) => (a.estado === 'Abierta' ? 0 : 1) - (b.estado === 'Abierta' ? 0 : 1) || (b.fecha || '').localeCompare(a.fecha || '')).map((p) => el('tr', {}, el('td', {class:'mono'}, p.pqr_id), el('td', {class:'small'}, fmtDate(p.fecha)), el('td', {}, clientName(p.cliente_id)), el('td', {}, p.tipo || '—'), el('td', {}, p.canal || '—'), el('td', {class:'mono'}, p.sku || '—'), el('td', {class:'small'}, p.descripcion || ''), el('td', {}, chip(p.estado || '—', p.estado === 'Abierta' ? 'warn' : 'ok')), el('td', {class:'n num'}, p.dias_resolucion ?? '—'))),
+    {numeric:[8], emptyText:'Sin PQR registradas.'}));
+}
+
+// ---------- Inventario ----------
+function renderInventory() {
+  const inv = D('inventario'), reg = inv.reduce((s, r) => s + (r.stock_registrado || 0), 0), fis = inv.reduce((s, r) => s + (r.stock_fisico || 0), 0);
+  const value = inv.reduce((s, r) => s + (r.stock_fisico || 0) * (r.costo_promedio_cop || 0), 0), diff = inv.filter((r) => r.stock_fisico !== r.stock_registrado).length;
+  const stat = (label, val, note, tone = 'steel') => el('div', {class:'kpi kpi-' + tone}, el('span', {class:'kpi-l'}, label), el('div', {class:'kpi-v num'}, el('span', {class:'kpi-n'}, val)), el('span', {class:'kpi-b'}, note));
+  $('#inv-flow').replaceChildren(
+    stat('Unidades en conteo físico', fis.toLocaleString('es-CO'), `La hoja registra ${reg.toLocaleString('es-CO')}`),
+    stat('Exactitud del registro', reg ? pct(fis / reg * 100) : '—', 'Conteo físico / stock registrado', reg && fis / reg >= 0.95 ? 'ok' : 'bad'),
+    stat('Referencias con diferencia', String(diff), `de ${inv.length} referencias`, diff ? 'warn' : 'ok'),
+    stat('Referencias a reponer', String(lowStock().length), 'En el mínimo o por debajo', lowStock().length ? 'bad' : 'ok'),
+    stat('Valor a costo', cop(value), 'Conteo físico × costo promedio'));
+  const q = UI.invQ.toLowerCase(), rows = inv.filter((r) => (!q || `${r.sku} ${r.producto} ${r.categoria} ${r.ubicacion}`.toLowerCase().includes(q)) && (!UI.invLow || lowStock().includes(r)));
+  $('#inv-table').replaceChildren(...table(['Referencia', 'Ubicación', 'Registrado', 'Físico', 'Diferencia', 'Mínimo', 'Vendidas jul–sep', 'Estado'],
+    rows.map((r) => { const low = lowStock().includes(r);
+      return el('tr', {class:'click', tabindex:'0', 'aria-current': String(UI.invSel === r.sku), onclick: () => { UI.invSel = r.sku; renderInvDetail(); }, onkeydown: (e) => { if (e.key === 'Enter') { UI.invSel = r.sku; renderInvDetail(); } }},
+        el('td', {}, el('b', {}, r.producto), el('div', {class:'mono small muted'}, r.sku)), el('td', {class:'small'}, r.ubicacion || '—'), el('td', {class:'n num'}, String(r.stock_registrado ?? '—')), el('td', {class:'n num strong'}, String(r.stock_fisico ?? '—')),
+        el('td', {class:'n num ' + (r.diferencia ? '' : 'zero')}, r.diferencia === null ? '—' : (r.diferencia > 0 ? '+' : '') + r.diferencia), el('td', {class:'n num'}, String(r.stock_minimo ?? '—')), el('td', {class:'n num'}, String(r.unidades_vendidas_jul_sep ?? '—')),
+        el('td', {}, low ? chip(r.stock_fisico ? `Reponer · ${r.tiempo_reposicion_dias ?? '—'} días` : 'Agotado', r.stock_fisico ? 'warn' : 'bad') : chip('OK', 'ok'))); }),
+    {numeric:[2, 3, 4, 5, 6], emptyText:'Sin referencias para ese filtro.'}));
+  renderInvDetail();
+}
+function renderInvDetail() {
+  const box = $('#inv-detail'), r = D('inventario').find((x) => x.sku === UI.invSel);
+  if (!r) { box.replaceChildren(empty('Elija una referencia de la tabla para ver su detalle' + (canWrite('inventario_ajuste') ? ' y registrar un conteo físico.' : '.'))); return; }
+  const p = product(r.sku);
+  const info = ficha([['Referencia', `${r.sku} · ${r.producto}`], ['Categoría', r.categoria], ['Ubicación', r.ubicacion], ['Costo promedio', cop(r.costo_promedio_cop)], ['Precio de lista', p ? cop(p.precio_cop) : null], ['Reposición', r.tiempo_reposicion_dias !== null ? `${r.tiempo_reposicion_dias} días` : null], ['Hoja actualizada', fmtDate(r.ultima_actualizacion_hoja)], ['Conteo físico', fmtDate(r.fecha_conteo_fisico)]]);
+  if (!canWrite('inventario_ajuste')) { box.replaceChildren(info); return; }
+  const fis = el('input', {class:'inp', id:'inv-fis', type:'number', min:'0', step:'1', required:true, value: String(r.stock_fisico ?? 0)});
+  const ubi = el('input', {class:'inp', id:'inv-ubi', value: r.ubicacion || '', maxlength:'60'});
+  const btn = el('button', {class:'btn btn-navy', type:'submit'}, 'Registrar conteo');
+  box.replaceChildren(info, el('form', {class:'res-form', onsubmit: async (e) => {
+    e.preventDefault();
+    const n = Number(fis.value);
+    if (!Number.isInteger(n) || n < 0) { toast('El conteo debe ser un número entero mayor o igual a cero.', 'bad'); fis.focus(); return; }
+    btn.disabled = true;
+    try {
+      await patch('inventario', r.sku, {stock_fisico: n, diferencia: r.stock_registrado === null ? null : n - r.stock_registrado, fecha_conteo_fisico: today(), ubicacion: ubi.value.trim() || null});
+      await reload('inventario'); toast(`Conteo de ${r.sku} registrado: ${n} unidades.`, 'ok'); renderAllAdmin();
+    } catch (ex) { toast(apiError(ex), 'bad'); btn.disabled = false; }
+  }}, el('label', {class:'f', for:'inv-fis'}, 'Conteo físico', fis), el('label', {class:'f', for:'inv-ubi'}, 'Ubicación', ubi), btn));
+}
+
+// ---------- Catálogo y precios ----------
+function renderCatalog() {
+  const q = UI.catQ.toLowerCase(), edit = canWrite('precios'), inv = byId('inventario', 'sku');
+  const rows = D('productos').filter((p) => !q || `${p.sku} ${p.producto} ${p.categoria} ${p.marca} ${p.compatibilidad} ${p.referencia_fabricante}`.toLowerCase().includes(q));
+  $('#cat-sum').textContent = `${rows.length} de ${D('productos').length} referencias${edit ? ' · puede editar precios' : ''}`;
+  const headers = ['Referencia', 'Categoría', 'Marca', 'Compatibilidad', 'Garantía', 'Proveedor', has('inventario') ? 'Físico' : null, 'Precio'].filter(Boolean);
+  $('#cat-table').replaceChildren(...table(headers, rows.map((p) => el('tr', {},
+    el('td', {}, el('b', {}, p.producto), el('div', {class:'mono small muted'}, `${p.sku}${p.referencia_fabricante ? ' · ' + p.referencia_fabricante : ''}`), p.especificacion ? el('div', {class:'small muted'}, p.especificacion) : null),
+    el('td', {}, p.categoria || '—'), el('td', {}, p.marca || '—'), el('td', {class:'small'}, p.compatibilidad || '—'), el('td', {}, p.garantia_meses !== null ? `${p.garantia_meses} meses` : '—'), el('td', {class:'small'}, p.proveedor || '—'),
+    has('inventario') ? el('td', {class:'n num'}, inv[p.sku] ? String(inv[p.sku].stock_fisico ?? '—') : '—') : null,
+    el('td', {class:'n'}, edit ? priceEditor(p) : el('span', {class:'num'}, cop(p.precio_cop))))), {numeric: has('inventario') ? [6, 7] : [6], emptyText:'Sin productos para ese filtro.'}));
+}
+function priceEditor(p) {
+  const input = el('input', {class:'inp inp-sm', type:'number', min:'0', step:'1000', value: String(p.precio_cop), style:'width:110px', 'aria-label':`Precio de ${p.producto}`});
+  const btn = el('button', {class:'btn btn-sm', type:'submit'}, 'Guardar');
+  return el('form', {class:'row-btns', style:'justify-content:flex-end;flex-wrap:nowrap', onsubmit: async (e) => {
+    e.preventDefault();
+    const v = Number(input.value);
+    if (!Number.isInteger(v) || v < 0) { toast('El precio debe ser un entero mayor o igual a cero.', 'bad'); input.focus(); return; }
+    if (v === p.precio_cop) return;
+    const cost = (byId('inventario', 'sku')[p.sku] || {}).costo_promedio_cop;
+    if (cost && v < cost && !confirm(`El precio ${cop(v)} queda por debajo del costo promedio (${cop(cost)}). ¿Guardar de todos modos?`)) return;
+    btn.disabled = true;
+    try { await patch('productos', p.sku, {precio_cop: v}); await reload('productos'); toast(`Precio de ${p.sku}: ${cop(v)}.`, 'ok'); renderAllAdmin(); }
+    catch (ex) { toast(apiError(ex), 'bad'); btn.disabled = false; }
+  }}, input, btn);
 }
 
 // ---------- Arranque ----------
+const RENDER = {resumen:renderDashboard, indicadores:renderIndicators, campanas:renderCampaigns, bandeja: () => { renderInbox(); renderDetail(); }, cotizaciones:renderQuotes, tiempos:renderTimes, seguimiento:renderFollow, inventario:renderInventory, catalogo:renderCatalog};
 function renderAllAdmin() {
-  renderCounts(); renderDashboard(); renderInbox(); renderDetail(); renderQuotes(); renderTimes(); renderFollow(); renderIndicators(); renderCampaigns(); renderInventory(); renderReservations(); renderScanLog(); renderDispatch();
-  $$('.sim-clock').forEach((n) => { n.textContent = `Lun 9 nov · ${hhmm(nowMin)}`; });
-  $$('.open-state').forEach((n) => { n.textContent = isOpen() ? 'En horario de atención' : 'Fuera de horario'; n.dataset.open = isOpen() ? '1' : '0'; });
-  if (SKIN.render) SKIN.render();
+  applyNeeds(); renderCounts(); renderPulse();
+  for (const v of UI.allowed) { try { RENDER[v](); } catch (e) { console.error(`render ${v}`, e); } }
 }
-function bootAdmin() {
-  load(); mountOverlays();
-  App.render = renderAllAdmin;
-  buildNav($('#nav'), SKIN.navOpts || {}); hydrateIcons();
-  $$('.js-reset').forEach((b) => b.addEventListener('click', resetDemo));
-  bindSimTime('#sim-time');
-  $('#quotes-q') && $('#quotes-q').addEventListener('input', (e) => { UI.qSearch = e.target.value; renderQuotes(); });
-  $('#inv-q') && $('#inv-q').addEventListener('input', (e) => { UI.invQ = e.target.value; renderInventory(); });
-  $('#inv-low') && $('#inv-low').addEventListener('change', (e) => { UI.invLow = e.target.checked; renderInventory(); });
-  $('#trace-q') && $('#trace-q').addEventListener('input', renderTrace);
-  renderScanner(); bindScanner();
-  router(ADMIN_NAV.flatMap((g) => g.items.map((i) => i[0])), (v) => { UI.page = v; setTitle(v); if (v === 'lector') setTimeout(() => $('#scan-in') && $('#scan-in').focus(), 30); if (SKIN.onRoute) SKIN.onRoute(v); });
+async function bootAdmin() {
+  document.body.append(el('div', {class:'toast', id:'toast', role:'status', hidden:true}));
+  buildNav($('#nav')); hydrateIcons();
+  // Sections the role cannot open were removed by applyRole, so their inputs may not exist.
+  const on = (sel, ev, fn) => { const n = $(sel); if (n) n.addEventListener(ev, fn); };
+  on('#quotes-q', 'input', (e) => { UI.qSearch = e.target.value; renderQuotes(); });
+  on('#inv-q', 'input', (e) => { UI.invQ = e.target.value; renderInventory(); });
+  on('#inv-low', 'change', (e) => { UI.invLow = e.target.checked; renderInventory(); });
+  on('#cat-q', 'input', (e) => { UI.catQ = e.target.value; renderCatalog(); });
+  $('#reload').addEventListener('click', async (e) => { e.currentTarget.disabled = true; try { await loadData(); renderAllAdmin(); toast('Datos actualizados.'); } catch (ex) { handleFatal(ex); } finally { $('#reload').disabled = false; } });
+  router(ADMIN_NAV.flatMap((g) => g.items.map((i) => i[0])), (v) => { UI.page = v; setTitle(v); });
+  await loadData();
+  if (UI.src === 'solicitudes' && !D('solicitudes').length && D('interacciones').length) UI.src = 'interacciones';
   renderAllAdmin();
 }
 
 // ===== Staff session and role-based views =====
 // Keeps only the views the user's role may open. Returns false if there are none.
 function applyRole(me) {
-  const allowed = new Set(Object.keys(VIEW_SECTION).filter((v) => me.permisos && me.permisos[VIEW_SECTION[v]]));
+  S.me = me; me.permisos = me.permisos || {};
+  const allowed = new Set(Object.keys(VIEW_SECTION).filter((v) => me.permisos[VIEW_SECTION[v]]));
   for (const g of ADMIN_NAV) g.items = g.items.filter(([id]) => allowed.has(id));
   for (let i = ADMIN_NAV.length - 1; i >= 0; i--) if (!ADMIN_NAV[i].items.length) ADMIN_NAV.splice(i, 1);
+  $$('section[data-view]').forEach((s) => { if (!allowed.has(s.dataset.view)) s.remove(); });
   if (!allowed.size) return false;
   UI.allowed = allowed; UI.page = ADMIN_NAV[0].items[0][0];
   const logout = () => { CarsystemSession.logout(); location.href = '/'; };
@@ -844,14 +504,17 @@ function staffLoginScreen(message) {
   document.body.replaceChildren(form);
   email.focus();
 }
+function handleFatal(e) {
+  if (e && e.status === 401) { CarsystemSession.logout(); staffLoginScreen('Su sesión expiró. Vuelva a ingresar.'); return; }
+  console.error(e); toast('No se pudo conectar con el servidor.', 'bad');
+}
 CarsystemSession.me().then((me) => {
   if (!me) { staffLoginScreen(); return; }
   // Roles without operational views (admin) go to the data page.
   if (!applyRole(me)) { location.href = 'api.html'; return; }
-  bootAdmin();
+  return bootAdmin().catch(handleFatal);
 }).catch(() => staffLoginScreen('No se pudo conectar con el servidor.'));
-// Atajos: "/" enfoca el lector; G luego B/R/I/D navega
+// Atajos: G luego R/B/C/T/I/K navega
 (function () { let g = 0; document.addEventListener('keydown', (e) => { if (!UI.allowed) return; const tag = (document.activeElement || {}).tagName; if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
-  if (e.key === '/') { e.preventDefault(); if (!['resumen', 'lector'].includes(UI.page)) location.hash = '#resumen'; setTimeout(() => $('#scan-in').focus(), 30); return; }
   if (e.key.toLowerCase() === 'g') { g = Date.now(); return; }
-  if (Date.now() - g < 900) { const map = {b:'bandeja', r:'resumen', i:'inventario', d:'despachos', t:'tiempos', c:'cotizaciones'}; const t = map[e.key.toLowerCase()]; if (t) location.hash = '#' + t; g = 0; } }); })();
+  if (Date.now() - g < 900) { const map = {r:'resumen', b:'bandeja', c:'cotizaciones', t:'tiempos', i:'inventario', k:'catalogo'}; const t = map[e.key.toLowerCase()]; if (t && UI.allowed.has(t)) location.hash = '#' + t; g = 0; } }); })();
