@@ -389,14 +389,14 @@ function router(views, onChange) {
 }
 
 const SKIN = {
-  commerceFile: 'carsystem-comercial.html',
+  commerceFile: '/',
   navOpts: {groups:true, icons:true},
   render() {
     const vis = visible(), sl = vis.map(slaInfo).filter(Boolean), c = counts();
-    const cell = (href, n, t, tone) => el('a', {href, class:tone}, el('b', {class:'num'}, String(n)), el('span', {}, t));
-    $('#pulse').replaceChildren(
+    const cell = (href, n, t, tone) => UI.allowed && !UI.allowed.has(href.slice(1)) ? null : el('a', {href, class:tone}, el('b', {class:'num'}, String(n)), el('span', {}, t));
+    $('#pulse').replaceChildren(...[
       cell('#tiempos', sl.filter((s) => s.key === 'late').length, 'Vencidas', 'bad'), cell('#bandeja', c.bandeja, 'Por atender', 'steel'),
-      cell('#despachos', c.despachos, 'Por despachar o en ruta', 'steel'), cell('#inventario', c.inventario, 'Referencias a reponer', c.inventario ? 'warn' : 'ok'));
+      cell('#despachos', c.despachos, 'Por despachar o en ruta', 'steel'), cell('#inventario', c.inventario, 'Referencias a reponer', c.inventario ? 'warn' : 'ok')].filter(Boolean));
   },
   onRoute(v) {
     // El lector se muda entre el centro de control y la vista de lectura: un solo componente, un solo registro.
@@ -414,6 +414,13 @@ const ADMIN_NAV = [
   {group:'Comercial', items:[['bandeja', 'Bandeja de asesores', 'inbox', 'Todas las solicitudes en un solo lugar, con el reloj de 60 minutos.'], ['cotizaciones', 'Gestión de cotizaciones', 'doc', 'Listado completo con filtros por estado, canal y cliente.'], ['tiempos', 'Tiempos de respuesta', 'clock', 'Control del acuerdo de servicio: primera respuesta con precio en 60 minutos.'], ['seguimiento', 'Seguimiento comercial', 'follow', 'Cotizaciones abiertas, recordatorios y cierre con motivo.']]},
   {group:'Operación', items:[['inventario', 'Inventario', 'box', 'Existencias por referencia y trazabilidad de cada unidad.'], ['reservas', 'Reservas de productos', 'reserve', 'Unidades en proceso de venta por cotización o pedido.'], ['lector', 'Lectura de códigos', 'barcode', 'Lector en modo teclado: recibir, reservar, vender, despachar y entregar.'], ['despachos', 'Despachos', 'truck', 'Alistamiento, rutas de 10:00 y 3:00 y entrega con soporte.']]},
 ];
+// Which rol_permiso section each view needs (any level: ver, editar or admin).
+// The role's permissions come from the backend (/auth/me), the same table the API checks.
+const VIEW_SECTION = {
+  resumen:'tablero_gerencial', indicadores:'tablero_comercial', campanas:'tablero_marketing',
+  bandeja:'bandeja', cotizaciones:'bandeja', seguimiento:'bandeja', tiempos:'tablero_operativo',
+  inventario:'inventario_ajuste', reservas:'inventario_ajuste', lector:'inventario_ajuste', despachos:'inventario_ajuste',
+};
 const VIEW_META = Object.fromEntries(ADMIN_NAV.flatMap((g) => g.items.map(([id, t, ic, d]) => [id, {t, ic, d, g:g.group}])));
 const UI = {filter:'Todos', sel:'S-101', qStatus:'Todas', qSearch:'', invQ:'', invLow:false, page:'resumen'};
 
@@ -811,9 +818,40 @@ function bootAdmin() {
   renderAllAdmin();
 }
 
-bootAdmin();
+// ===== Staff session and role-based views =====
+// Keeps only the views the user's role may open. Returns false if there are none.
+function applyRole(me) {
+  const allowed = new Set(Object.keys(VIEW_SECTION).filter((v) => me.permisos && me.permisos[VIEW_SECTION[v]]));
+  for (const g of ADMIN_NAV) g.items = g.items.filter(([id]) => allowed.has(id));
+  for (let i = ADMIN_NAV.length - 1; i >= 0; i--) if (!ADMIN_NAV[i].items.length) ADMIN_NAV.splice(i, 1);
+  if (!allowed.size) return false;
+  UI.allowed = allowed; UI.page = ADMIN_NAV[0].items[0][0];
+  const logout = () => { CarsystemSession.logout(); location.href = '/'; };
+  $('.rail .bottom').prepend(el('button', {type:'button', title:`${me.nombre} · ${me.rol} — Cerrar sesión`, 'aria-label':'Cerrar sesión', onclick:logout}, icon('lock', 18)));
+  return true;
+}
+function staffLoginScreen(message) {
+  const email = el('input', {type:'email', required:true, autocomplete:'username'}), pass = el('input', {type:'password', required:true, autocomplete:'current-password'}), err = el('div');
+  const form = el('form', {class:'panel', style:'max-width:420px;margin:12vh auto;padding:28px;display:grid;gap:14px', onsubmit: async (e) => {
+    e.preventDefault();
+    try { await CarsystemSession.login(email.value.trim(), pass.value); location.reload(); }
+    catch (ex) { err.replaceChildren(el('div', {class:'alert alert-bad'}, ex.status === 401 ? 'Correo o contraseña incorrectos.' : 'No se pudo conectar con el servidor.')); }
+  }},
+    el('h2', {}, 'Acceso interno'), el('p', {class:'muted'}, 'Ingrese con su usuario de Carsystem.'),
+    message ? el('div', {class:'alert alert-bad'}, message) : null,
+    el('label', {class:'f'}, 'Correo', email), el('label', {class:'f'}, 'Contraseña', pass), err,
+    el('button', {class:'btn btn-primary', type:'submit'}, 'Ingresar'), el('a', {href:'/'}, '← Volver al portal comercial'));
+  document.body.replaceChildren(form);
+  email.focus();
+}
+CarsystemSession.me().then((me) => {
+  if (!me) { staffLoginScreen(); return; }
+  // Roles without operational views (admin) go to the data page.
+  if (!applyRole(me)) { location.href = 'api.html'; return; }
+  bootAdmin();
+}).catch(() => staffLoginScreen('No se pudo conectar con el servidor.'));
 // Atajos: "/" enfoca el lector; G luego B/R/I/D navega
-(function () { let g = 0; document.addEventListener('keydown', (e) => { const tag = (document.activeElement || {}).tagName; if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
+(function () { let g = 0; document.addEventListener('keydown', (e) => { if (!UI.allowed) return; const tag = (document.activeElement || {}).tagName; if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
   if (e.key === '/') { e.preventDefault(); if (!['resumen', 'lector'].includes(UI.page)) location.hash = '#resumen'; setTimeout(() => $('#scan-in').focus(), 30); return; }
   if (e.key.toLowerCase() === 'g') { g = Date.now(); return; }
   if (Date.now() - g < 900) { const map = {b:'bandeja', r:'resumen', i:'inventario', d:'despachos', t:'tiempos', c:'cotizaciones'}; const t = map[e.key.toLowerCase()]; if (t) location.hash = '#' + t; g = 0; } }); })();

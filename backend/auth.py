@@ -1,11 +1,13 @@
 """Login endpoint and dependencies for protecting routes."""
 
+from contextlib import closing
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
 
+from db import get_connection
 from security import create_access_token, decode_access_token, verify_password
 from users import User, get_user_by_email, get_user_by_id
 
@@ -24,6 +26,9 @@ class UserOut(BaseModel):
     email: str
     rol: str
     asesor_id: str | None = None
+    # Section -> level ('ver', 'editar' or 'admin') from rol_permiso, so the
+    # frontend can show the views this role may open.
+    permisos: dict[str, str] = {}
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -70,10 +75,13 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()]) -> Token:
 
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> UserOut:
+    with closing(get_connection()) as conn:
+        rows = conn.execute("SELECT seccion, nivel FROM rol_permiso WHERE rol = ?", (user.rol,)).fetchall()
     return UserOut(
         usuario_id=user.usuario_id,
         nombre=user.nombre,
         email=user.email,
         rol=user.rol,
         asesor_id=user.asesor_id or None,
+        permisos={r["seccion"]: r["nivel"] for r in rows},
     )
