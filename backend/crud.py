@@ -17,6 +17,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query, Respon
 from pydantic import BaseModel, create_model
 
 from db import get_connection
+from make_webhooks import despues_de_escribir
 from permissions import TABLE_SECTIONS, VIEW_SECTIONS, require_section
 from users import User
 
@@ -160,6 +161,7 @@ def _table_router(conn: sqlite3.Connection, table: str, read_section: str, write
                 _audit(conn, table, pk_values, "INSERT", user, None, after)
         except sqlite3.IntegrityError as e:
             raise _integrity_error(e) from e
+        despues_de_escribir(table, None, after)  # avisos a Make, en segundo plano
         return after
 
     router.add_api_route(
@@ -183,6 +185,7 @@ def _table_router(conn: sqlite3.Connection, table: str, read_section: str, write
                 _audit(conn, table, pk_values, "UPDATE", user, before, after)
         except sqlite3.IntegrityError as e:
             raise _integrity_error(e) from e
+        despues_de_escribir(table, before, after)  # avisos a Make, en segundo plano
         return after
 
     if UpdateModel.model_fields:
