@@ -1,0 +1,40 @@
+"""Actualiza una base ya creada para los avisos a Make, sin borrar nada.
+
+Agrega clientes.correo (con los correos de prueba de data/clientes.csv) y la tabla
+campanas_enlaces (desde data/campanas_enlaces.csv). Se puede correr varias veces.
+Hace falta en el servidor porque init_db --force recarga usuarios y borra contraseñas.
+
+Desde backend/, con la API detenida:  .venv/bin/python migrar_make.py
+"""
+
+import csv
+import re
+import sqlite3
+from contextlib import closing
+
+from config import DB_PATH
+from init_db import DATA_DIR, SCHEMA_FILE, load_csv, table_columns
+
+
+def migrar(conn: sqlite3.Connection) -> list[str]:
+    hecho = []
+    if "correo" not in table_columns(conn, "clientes"):
+        conn.execute("ALTER TABLE clientes ADD COLUMN correo TEXT")
+        hecho.append("columna clientes.correo agregada")
+    with (DATA_DIR / "clientes.csv").open(newline="", encoding="utf-8-sig") as f:
+        correos = [(r["correo"], r["cliente_id"]) for r in csv.DictReader(f) if r.get("correo")]
+    conn.executemany("UPDATE clientes SET correo = ? WHERE cliente_id = ? AND correo IS NULL", correos)
+
+    existe = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='campanas_enlaces'").fetchone()
+    if not existe:
+        # La definición sale de schema.sql, para no tener dos versiones de la tabla.
+        ddl = re.search(r"CREATE TABLE campanas_enlaces \(.*?\n\);", SCHEMA_FILE.read_text(encoding="utf-8"), re.S)
+        conn.execute(ddl.group(0))
+        hecho.append(f"tabla campanas_enlaces creada con {load_csv(conn, 'campanas_enlaces')} filas")
+    return hecho or ["nada que hacer: la base ya estaba actualizada"]
+
+
+if __name__ == "__main__":
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
+        for linea in migrar(conn):
+            print(linea)

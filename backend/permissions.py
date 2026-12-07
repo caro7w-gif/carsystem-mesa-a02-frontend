@@ -30,6 +30,7 @@ TABLE_SECTIONS: dict[str, tuple[str, str | None]] = {
     "inventario": ("inventario_ajuste", "inventario_ajuste"),
     # Historical marketing data: read-only.
     "campanas": ("tablero_marketing", None),
+    "campanas_enlaces": ("tablero_marketing", None),
     "publicaciones": ("tablero_marketing", None),
     # Rules and targets: lider reads, gerencia edits. The baseline is frozen.
     "reglas": ("reglas_metas", "reglas_metas"),

@@ -1,0 +1,24 @@
+Base nueva creada por la API (init_db): tabla campanas_enlaces cargada desde data/campanas_enlaces.csv
+
+GET /api/campanas_enlaces por rol:
+   gerencia             HTTP 200
+   lider_comercial      HTTP 200
+   asesor               HTTP 403
+   cliente_particular   HTTP 403
+   filas que recibe gerencia: 6
+
+python make_webhooks.py roas:
+   IG-CMP01  rojo       ROAS 0.09   enviado
+   IG-CMP02  rojo       ROAS 1.81   enviado
+   WA-CMP03  verde      ROAS 12.9   enviado
+   GG-CMP04  rojo       ROAS 1.65   enviado
+   RS-CMP05  rojo       ROAS 1.28   enviado
+   IG-CMP06  sin_datos  ROAS 0.0    enviado
+
+Recibido por el receptor local (lo que recibiría Make):
+   /roas {"codigo": "IG-CMP01", "nombre": "Vacaciones: revisa tus frenos", "segmento": "Particular", "inversion": 650000, "ventas": 1, "ingresos": 59000, "roas": 0.09, "roas_umbral": 12.4, "estado": "rojo"}
+   /roas {"codigo": "IG-CMP02", "nombre": "Temporada de lluvias: baterías", "segmento": "Particular", "inversion": 850000, "ventas": 2, "ingresos": 1539000, "roas": 1.81, "roas_umbral": 12.4, "estado": "rojo"}
+   /roas {"codigo": "WA-CMP03", "nombre": "Descuentos por volumen para talleres", "segmento": "Taller", "inversion": 221360, "ventas": 4, "ingresos": 2855000, "roas": 12.9, "roas_umbral": 6.2, "estado": "verde"}
+   /roas {"codigo": "GG-CMP04", "nombre": "Perfil de empresa en Google", "segmento": "Particular", "inversion": 359710, "ventas": 2, "ingresos": 593000, "roas": 1.65, "roas_umbral": 12.4, "estado": "rojo"}
+   /roas {"codigo": "RS-CMP05", "nombre": "Contenido orgánico", "segmento": "Particular", "inversion": 913110, "ventas": 2, "ingresos": 1165000, "roas": 1.28, "roas_umbral": 12.4, "estado": "rojo"}
+   /roas {"codigo": "IG-CMP06", "nombre": "Lanzamiento de la nueva imagen", "segmento": "Particular", "inversion": 221360, "ventas": 0, "ingresos": 0, "roas": 0.0, "roas_umbral": 12.4, "estado": "sin_datos"}

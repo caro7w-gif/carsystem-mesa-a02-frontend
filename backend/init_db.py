@@ -33,6 +33,7 @@ CSV_TABLES = [
     "productos",
     "inventario",
     "campanas",
+    "campanas_enlaces",
     "cotizaciones",
     "ventas",
     "interacciones",

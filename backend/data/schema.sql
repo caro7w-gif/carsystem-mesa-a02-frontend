@@ -107,6 +107,24 @@ CREATE TABLE campanas (
     nota_medicion               TEXT
 );
 
+-- Cifras finales de Marketing por campaña (panel de campañas v2): código ?c=, segmento,
+-- inversión (en CMP-03 a CMP-05, costo estimado en horas del equipo), enlace y QR.
+-- campanas conserva los datos originales del caso. Sin FK: CMP-06 aún no tiene resultados.
+CREATE TABLE campanas_enlaces (
+    codigo_campana TEXT PRIMARY KEY,          -- IG-CMP01: el que va en ?c= y el que recibe Make
+    campana_id     TEXT NOT NULL UNIQUE,
+    nombre         TEXT NOT NULL,
+    canal          TEXT,
+    tipo           TEXT,
+    segmento       TEXT CHECK (segmento IN ('Particular','Taller','Ambos')),
+    inversion_cop  INTEGER CHECK (inversion_cop >= 0),
+    tipo_inversion TEXT,
+    fecha_inicio   TEXT,
+    fecha_fin      TEXT,
+    enlace_entrada TEXT,
+    qr             TEXT
+);
+
 CREATE TABLE interacciones (
     interaccion_id          TEXT PRIMARY KEY,
     fecha                   TEXT,

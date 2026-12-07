@@ -1,0 +1,7 @@
+codigo_campana,campana_id,nombre,canal,tipo,segmento,inversion_cop,tipo_inversion,fecha_inicio,fecha_fin,enlace_entrada,qr
+IG-CMP01,CMP-01,Vacaciones: revisa tus frenos,Instagram,Pauta,Particular,650000,Pauta (CSV),2026-07-01,2026-07-21,https://18-214-36-199.sslip.io/?c=IG-CMP01,QR-IG-CMP01.png
+IG-CMP02,CMP-02,Temporada de lluvias: baterías,Instagram y Facebook,Pauta,Particular,850000,Pauta (CSV),2026-08-01,2026-08-20,https://18-214-36-199.sslip.io/?c=IG-CMP02,QR-IG-CMP02.png
+WA-CMP03,CMP-03,Descuentos por volumen para talleres,WhatsApp (lista de difusión),Difusión,Taller,221360,Horas del equipo (estimado),2026-08-15,2026-09-15,https://18-214-36-199.sslip.io/?c=WA-CMP03,QR-WA-CMP03.png
+GG-CMP04,CMP-04,Perfil de empresa en Google,Google,Perfil local,Particular,359710,Horas del equipo (estimado),2026-07-01,2026-09-30,https://18-214-36-199.sslip.io/?c=GG-CMP04,QR-GG-CMP04.png
+RS-CMP05,CMP-05,Contenido orgánico,Instagram y Facebook,Orgánico,Particular,913110,Horas del equipo (estimado),2026-07-01,2026-09-30,https://18-214-36-199.sslip.io/?c=RS-CMP05,QR-RS-CMP05.png
+IG-CMP06,CMP-06,Lanzamiento de la nueva imagen,Publicación historia y correo,Lanzamiento,Ambos,221360,Plan: 8 h del equipo,2026-12-06,,https://18-214-36-199.sslip.io/?c=IG-CMP06,QR-IG-CMP06.png

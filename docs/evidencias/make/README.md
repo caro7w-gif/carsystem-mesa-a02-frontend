@@ -30,7 +30,7 @@ En esas pruebas, Make recibió los datos a mano, desde el propio Make. La guía 
 
 ## 2. Conexión de la API con Make
 
-Código: `backend/make_webhooks.py`. Pruebas: `backend/tests/test_make_webhooks.py`.
+Código: `backend/make_webhooks.py`. Pruebas: `backend/tests/test_make_webhooks.py`. Actualización de una base ya creada: `backend/migrar_make.py`.
 
 | Aviso | Cuándo lo envía la API | Qué envía |
 |---|---|---|
@@ -39,27 +39,25 @@ Código: `backend/make_webhooks.py`. Pruebas: `backend/tests/test_make_webhooks.
 
 - **Si Make falla:** el aviso se envía en segundo plano (tarda menos de 1 ms en la API) y se reintenta una vez. El resultado queda en `backend/data/logs/make.jsonl`, sin la URL. Si Make no responde, la API contesta igual.
 - **Semáforo del ROAS**, igual que el panel de campañas de Marketing: verde desde el umbral (12,4 particular, 6,2 taller); amarillo entre el equilibrio (3,09) y el umbral; rojo por debajo del equilibrio; `sin_datos` sin inversión.
-- **Cifras de campañas:** salen de Marketing, en `backend/data/marketing/campanas_roas.csv`. En CMP-03 a CMP-05, la inversión es el costo estimado del panel; en el caso original es 0 porque no hubo pauta pagada. `campanas.csv` conserva los datos originales del caso.
+- **Cifras de campañas:** salen de Marketing, en la tabla `campanas_enlaces` (`backend/data/campanas_enlaces.csv`): código de campaña (`IG-CMP01`, el mismo del enlace `?c=`), segmento, inversión, enlace y QR. En CMP-03 a CMP-05, la inversión es el costo estimado en horas del equipo; en el caso original es 0 porque no hubo pauta pagada. `campanas.csv` conserva los datos originales del caso y aporta las ventas e ingresos. La tabla la leen gerencia y el líder comercial (`GET /api/campanas_enlaces`); nadie la edita desde la API.
+- **Campañas sin resultados** (IG-CMP06, recién lanzada) salen `sin_datos`, así que no generan alerta. Las pruebas detectaron que antes salían en rojo.
 - **Correos:** `clientes.correo`, columna nueva. Para las pruebas, C001 (Taller La 80) usa `cliente_taller@email.com` y C007 (Daniel Torres) usa `cliente_particular@email.com`. Los dos clientes autorizaron sus datos.
 
 ### Pruebas
 
 | Prueba | Resultado |
 |---|---|
-| Pruebas automáticas (`python -m unittest discover -s tests -t .`) | **14/14**: formato igual al ejemplo de Make, semáforo, cifras de Marketing (coinciden con el panel), reintento, error registrado sin lanzar, la URL nunca va al registro, sin autorización no sale ningún dato |
+| Pruebas automáticas (`python -m unittest discover -s tests -t .`) | **13/13**: formato igual al ejemplo de Make, semáforo, las 6 campañas coinciden con el panel de Marketing, campaña sin resultados, base sin la tabla nueva, reintento, error registrado sin lanzar, la URL nunca va al registro, sin autorización no sale ningún dato |
 | API real con un receptor local que imita a Make ([prueba_api_make_local.txt](prueba_api_make_local.txt)) | Q901 (C001) y Q902 (C007) se enviaron con su correo. Q903 (C002, sin autorización) **no salió**. Las 5 campañas se enviaron con el estado del panel: 4 rojas y CMP-03 verde. |
-| Envío real de ROAS de la API a Make | **Make respondió 200 a las 5 campañas** (6 dic, 19:12). Se esperan 4 correos de alerta (las rojas); CMP-03, en verde, no genera correo. |
+| ROAS con la tabla de Marketing y un receptor local ([prueba_roas_local.txt](prueba_roas_local.txt)) | Las 6 campañas salen con su código (`IG-CMP01`…`IG-CMP06`) y el estado del panel: 4 rojas, WA-CMP03 verde e IG-CMP06 sin datos. `GET /api/campanas_enlaces`: 200 para gerencia y líder, 403 para asesor y cliente. |
+| Envío real de ROAS de la API a Make | **Make respondió 200 a las 5 campañas** (6 dic, 19:12), todavía con los códigos `CMP-01`…`CMP-05`. Se esperan 4 correos de alerta (las rojas); CMP-03, en verde, no genera correo. |
+| Actualización de una base ya creada (`migrar_make.py`) sobre una copia | Agrega `clientes.correo` y `campanas_enlaces` (6 filas). La segunda corrida no hace nada. Las contraseñas no cambian. |
 | Seguimiento real de la API a Make | **Pendiente.** Ver abajo. |
 
 ### Pendiente
 
 1. **Seguimiento real.** `email.com` es un proveedor de correo real, no un dominio de prueba. Un envío a `cliente_taller@email.com` podría llegarle a una persona ajena. Para la prueba real hay que usar correos del equipo.
 2. **Captura de las 4 alertas** que generó el envío real de la API, para completar esta evidencia.
-3. **Servidor de AWS:** la base publicada se creó antes de la columna `correo`. Se agrega sin borrar contraseñas:
-   ```sql
-   ALTER TABLE clientes ADD COLUMN correo TEXT;
-   UPDATE clientes SET correo = 'cliente_taller@email.com'     WHERE cliente_id = 'C001';
-   UPDATE clientes SET correo = 'cliente_particular@email.com' WHERE cliente_id = 'C007';
-   ```
-4. **`codigo_campana` va vacío:** `cotizaciones` no guarda el código `?c=` de la campaña.
-5. **Los códigos difieren:** la base usa `CMP-01`; en la prueba de Make se usó `IG-CMP01`. Make recibe el código tal como está en la base.
+3. **Servidor de AWS:** la base publicada no tiene `clientes.correo` ni `campanas_enlaces`. Desde `backend/`, con la API detenida: `python migrar_make.py`. No usar `init_db --force`, que borra las contraseñas.
+4. **Enlaces de campaña en el portal:** los enlaces de Marketing usan `?c=IG-CMP01`, pero el portal lee `?campaign=` y solo acepta tres códigos antiguos (`frontend/src/comercial.js`, `campaignCodes`). Hoy ninguna visita por esos enlaces queda atribuida.
+5. **`codigo_campana` va vacío en el seguimiento:** `cotizaciones` no guarda el código `?c=` de la campaña.

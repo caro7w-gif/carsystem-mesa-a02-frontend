@@ -50,7 +50,7 @@ class TestMake(unittest.TestCase):
 
     # ROAS
     def test_roas_igual_al_ejemplo_de_make(self):
-        c = {"campana_id": "IG-CMP01", "nombre": "Frenos", "inversion_cop": 650000,
+        c = {"codigo_campana": "IG-CMP01", "campana_id": "CMP-01", "nombre": "Frenos", "inversion_cop": 650000,
              "ventas_con_origen": 1, "valor_ventas_con_origen_cop": 59000}
         self.assertEqual(mk.payload_roas(c), {"codigo": "IG-CMP01", "nombre": "Frenos", "segmento": "Particular",
             "inversion": 650000, "ventas": 1, "ingresos": 59000, "roas": 0.09, "roas_umbral": 12.4, "estado": "rojo"})
@@ -63,22 +63,31 @@ class TestMake(unittest.TestCase):
             self.assertEqual(mk.payload_roas({**base, "valor_ventas_con_origen_cop": ingresos, "segmento": seg})["estado"], estado)
         self.assertEqual(mk.payload_roas({**base, "inversion_cop": 0})["estado"], "sin_datos")
         self.assertEqual(mk.payload_roas({**base, "inversion_cop": 40_000})["estado"], "sin_datos")
+        self.assertEqual(mk.payload_roas({**base, "valor_ventas_con_origen_cop": None})["estado"], "sin_datos")
 
-    def test_cifras_de_marketing_reemplazan_inversion_y_segmento(self):
-        cmp03 = {"campana_id": "CMP-03", "nombre": "Talleres", "inversion_cop": 0,
-                 "ventas_con_origen": 4, "valor_ventas_con_origen_cop": 2855000}
-        self.assertEqual(mk.payload_roas(cmp03, cifras={})["estado"], "sin_datos")
-        p = mk.payload_roas(cmp03, cifras={"CMP-03": {"segmento": "Taller", "inversion_cop": "221360"}})
-        self.assertEqual((p["segmento"], p["inversion"], p["roas"], p["roas_umbral"], p["estado"]),
-                         ("Taller", 221360, 12.9, 6.2, "verde"))
-
-    def test_archivo_de_marketing_coincide_con_el_panel(self):
-        # Estados del panel de campañas v2 de Marketing (hoja Panel, columna Estado ROAS).
-        panel = {"CMP-01": "rojo", "CMP-02": "rojo", "CMP-03": "verde", "CMP-04": "rojo", "CMP-05": "rojo"}
+    def test_cifras_de_marketing_coinciden_con_el_panel(self):
+        # La consulta real (campanas_enlaces + campanas) sobre los CSV del repositorio,
+        # comparada con el panel de campañas v2 de Marketing (columna Estado ROAS).
+        conn = sqlite3.connect(":memory:"); conn.row_factory = sqlite3.Row
         import csv
-        with open(mk.BACKEND_DIR / "data" / "campanas.csv", encoding="utf-8-sig") as f:
-            estados = {r["campana_id"]: mk.payload_roas(r)["estado"] for r in csv.DictReader(f)}
-        self.assertEqual(estados, panel)
+        for tabla in ("campanas", "campanas_enlaces"):
+            with open(mk.BACKEND_DIR / "data" / f"{tabla}.csv", encoding="utf-8-sig", newline="") as f:
+                filas = list(csv.DictReader(f))
+            cols = list(filas[0])
+            conn.execute(f"CREATE TABLE {tabla} ({', '.join(cols)})")
+            conn.executemany(f"INSERT INTO {tabla} VALUES ({', '.join('?' * len(cols))})", [list(r.values()) for r in filas])
+        estados = {p["codigo"]: (p["segmento"], p["roas"], p["estado"]) for p in map(mk.payload_roas, mk.campanas_para_roas(conn))}
+        self.assertEqual(estados, {
+            "IG-CMP01": ("Particular", 0.09, "rojo"), "IG-CMP02": ("Particular", 1.81, "rojo"),
+            "WA-CMP03": ("Taller", 12.9, "verde"), "GG-CMP04": ("Particular", 1.65, "rojo"),
+            "RS-CMP05": ("Particular", 1.28, "rojo"), "IG-CMP06": ("Particular", 0, "sin_datos"),
+        })
+
+    def test_base_sin_tabla_nueva_usa_campanas(self):
+        conn = sqlite3.connect(":memory:"); conn.row_factory = sqlite3.Row
+        conn.execute("CREATE TABLE campanas (campana_id, nombre, inversion_cop, ventas_con_origen, valor_ventas_con_origen_cop)")
+        conn.execute("INSERT INTO campanas VALUES ('CMP-01', 'Frenos', 650000, 1, 59000)")
+        self.assertEqual(mk.payload_roas(mk.campanas_para_roas(conn)[0])["codigo"], "CMP-01")
 
     def test_roas_no_lleva_cliente_id(self):
         self.assertNotIn("cliente_id", mk.payload_roas({"campana_id": "X", "nombre": "x"}))
@@ -130,17 +139,10 @@ class TestMake(unittest.TestCase):
         self.assertIsNone(mk.payload_seguimiento(self.base("Sí"), "Q900")["correo_destino"])
 
     # Enganche
-    def test_campana_solo_avisa_si_cambia_el_estado(self):
-        c = {"campana_id": "X", "nombre": "x", "inversion_cop": 650000, "valor_ventas_con_origen_cop": 59000}
-        with mock.patch.object(mk, "_en_segundo_plano") as hilo:
-            mk.despues_de_escribir("campanas", c, {**c, "nombre": "otro"})
-            hilo.assert_not_called()
-            mk.despues_de_escribir("campanas", c, {**c, "valor_ventas_con_origen_cop": 9_000_000})
-            hilo.assert_called_once()
-
     def test_otras_tablas_no_avisan(self):
         with mock.patch.object(mk, "_en_segundo_plano") as hilo:
             mk.despues_de_escribir("ventas", None, {"venta_id": "V1"})
+            mk.despues_de_escribir("campanas", None, {"campana_id": "CMP-09", "nombre": "x"})
             mk.despues_de_escribir("cotizaciones", {"cotizacion_id": "Q1"}, {"cotizacion_id": "Q1"})  # edición
             hilo.assert_not_called()
 
