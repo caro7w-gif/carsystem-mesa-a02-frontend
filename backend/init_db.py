@@ -22,6 +22,11 @@ from config import BACKEND_DIR, DB_PATH
 DATA_DIR = BACKEND_DIR / "data"
 SCHEMA_FILE = DATA_DIR / "schema.sql"
 
+# Product photos, named <sku>.<ext>. main.py serves this folder at IMAGES_URL.
+IMAGES_DIR = DATA_DIR / "imagenes_productos"
+IMAGES_URL = "/imagenes"
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+
 # Load order matters: each table comes after the tables its foreign keys point to.
 CSV_TABLES = [
     "clientes",
@@ -64,6 +69,30 @@ def load_csv(conn: sqlite3.Connection, table: str) -> int:
     return count
 
 
+def sync_product_images(conn: sqlite3.Connection) -> int:
+    """Set inventario.imagen to IMAGES_URL/<file> for each sku with a file in IMAGES_DIR.
+
+    Only fills empty values or ones that already point at IMAGES_URL, so a URL set
+    by hand is kept. Returns the number of rows changed.
+    """
+    if not IMAGES_DIR.is_dir():
+        return 0
+    changed = 0
+    for path in sorted(IMAGES_DIR.iterdir()):
+        if path.suffix.lower() not in IMAGE_EXTENSIONS:
+            continue
+        cur = conn.execute(
+            """
+            UPDATE inventario SET imagen = ?
+            WHERE sku = ? AND imagen IS NOT ?
+              AND (imagen IS NULL OR TRIM(imagen) = '' OR imagen LIKE ? || '/%')
+            """,
+            (f"{IMAGES_URL}/{path.name}", path.stem, f"{IMAGES_URL}/{path.name}", IMAGES_URL),
+        )
+        changed += cur.rowcount
+    return changed
+
+
 def create_database(db_path: Path = DB_PATH) -> None:
     """Build the database at db_path from schema.sql and the CSVs.
 
@@ -78,6 +107,7 @@ def create_database(db_path: Path = DB_PATH) -> None:
         with conn:  # one transaction: either every CSV loads or nothing does
             for table in CSV_TABLES:
                 print(f"{table:15} {load_csv(conn, table):5} rows")
+            print(f"{'imagenes':15} {sync_product_images(conn):5} rows")
         problems = conn.execute("PRAGMA foreign_key_check").fetchall()
         if problems:
             raise ValueError(f"foreign key problems: {problems}")

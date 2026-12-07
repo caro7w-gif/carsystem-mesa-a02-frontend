@@ -1,3 +1,5 @@
+from contextlib import closing
+
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -7,7 +9,8 @@ from auth import router as auth_router
 from catalog import router as catalog_router
 from config import BACKEND_DIR, DB_PATH
 from crud import build_router
-from init_db import create_database
+from db import get_connection
+from init_db import IMAGES_DIR, IMAGES_URL, create_database, sync_product_images
 
 FRONTEND_DIR = BACKEND_DIR / "frontend"
 
@@ -15,6 +18,10 @@ FRONTEND_DIR = BACKEND_DIR / "frontend"
 # here (that would erase passwords); use `python init_db.py --force` for that.
 if not DB_PATH.exists():
     create_database(DB_PATH)
+
+# Link product photos added to data/imagenes_productos since the database was built.
+with closing(get_connection()) as conn, conn:
+    sync_product_images(conn)
 
 app = FastAPI(title="CarSystem API")
 app.include_router(auth_router)
@@ -28,6 +35,10 @@ def home():
     """The commercial portal is the site's home page."""
     return FileResponse(FRONTEND_DIR / "carsystem-comercial.html")
 
+
+# Product photos (inventario.imagen points here). Only this folder of data/ is public.
+IMAGES_DIR.mkdir(exist_ok=True)
+app.mount(IMAGES_URL, StaticFiles(directory=IMAGES_DIR), name="imagenes")
 
 # The rest of the frontend (admin portal, CSS, JS). Mounted last so /api,
 # /auth and /docs are matched first.
