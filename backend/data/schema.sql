@@ -30,7 +30,8 @@ CREATE TABLE clientes (
     telefono                TEXT,
     vehiculo_o_especialidad TEXT,
     condicion_pago          TEXT,
-    autoriza_tratamiento_datos TEXT          -- 'Sí' / 'No registrado' (Ley 1581)
+    autoriza_tratamiento_datos TEXT,         -- 'Sí' / 'No registrado' (Ley 1581)
+    correo                  TEXT             -- para el seguimiento por Make (solo con autorización)
 );
 
 CREATE TABLE productos (

@@ -13,6 +13,7 @@ MAKE_WEBHOOK_ROAS_URL). Sin URL, el aviso no se envía. El registro guarda el
 resultado, nunca la URL.
 """
 
+import csv
 import json
 import os
 import sqlite3
@@ -136,13 +137,30 @@ def _seguimiento(cotizacion_id: str) -> None:
 
 # ---------- 2. Alerta de ROAS ----------
 
+# Cifras finales de Marketing (panel de campañas v2): segmento e inversión, que en
+# CMP-03 a CMP-05 incluye el costo estimado de las campañas sin pauta pagada.
+# campanas.csv conserva los datos originales del caso; el ROAS para Make usa estas.
+CIFRAS_MARKETING = BACKEND_DIR / "data" / "marketing" / "campanas_roas.csv"
+
+
+def cifras_marketing() -> dict[str, dict]:
+    try:
+        with CIFRAS_MARKETING.open(encoding="utf-8-sig", newline="") as f:
+            return {r["campana_id"]: r for r in csv.DictReader(f)}
+    except OSError:
+        return {}
+
+
 def _segmento(campana: dict) -> str:
-    # campanas no tiene columna segmento todavía: sin dato, se usa el umbral
-    # de "particular y sin segmentar", como en el panel de Marketing.
+    # Sin dato de segmento se usa el umbral de "particular y sin segmentar", como en el panel.
     return "Taller" if str(campana.get("segmento") or "").lower().startswith("taller") else "Particular"
 
 
-def payload_roas(campana: dict) -> dict:
+def payload_roas(campana: dict, cifras: dict[str, dict] | None = None) -> dict:
+    """`cifras` reemplaza segmento e inversión por los de Marketing (por defecto, campanas_roas.csv)."""
+    cifras = cifras_marketing() if cifras is None else cifras
+    propias = cifras.get(campana.get("campana_id"), {})
+    campana = {**campana, **{k: v for k, v in propias.items() if k in ("segmento", "inversion_cop") and v}}
     segmento = _segmento(campana)
     inversion = int(campana.get("inversion_cop") or 0)
     ingresos = int(campana.get("valor_ventas_con_origen_cop") or 0)

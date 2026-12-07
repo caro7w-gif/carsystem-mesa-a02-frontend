@@ -64,6 +64,22 @@ class TestMake(unittest.TestCase):
         self.assertEqual(mk.payload_roas({**base, "inversion_cop": 0})["estado"], "sin_datos")
         self.assertEqual(mk.payload_roas({**base, "inversion_cop": 40_000})["estado"], "sin_datos")
 
+    def test_cifras_de_marketing_reemplazan_inversion_y_segmento(self):
+        cmp03 = {"campana_id": "CMP-03", "nombre": "Talleres", "inversion_cop": 0,
+                 "ventas_con_origen": 4, "valor_ventas_con_origen_cop": 2855000}
+        self.assertEqual(mk.payload_roas(cmp03, cifras={})["estado"], "sin_datos")
+        p = mk.payload_roas(cmp03, cifras={"CMP-03": {"segmento": "Taller", "inversion_cop": "221360"}})
+        self.assertEqual((p["segmento"], p["inversion"], p["roas"], p["roas_umbral"], p["estado"]),
+                         ("Taller", 221360, 12.9, 6.2, "verde"))
+
+    def test_archivo_de_marketing_coincide_con_el_panel(self):
+        # Estados del panel de campañas v2 de Marketing (hoja Panel, columna Estado ROAS).
+        panel = {"CMP-01": "rojo", "CMP-02": "rojo", "CMP-03": "verde", "CMP-04": "rojo", "CMP-05": "rojo"}
+        import csv
+        with open(mk.BACKEND_DIR / "data" / "campanas.csv", encoding="utf-8-sig") as f:
+            estados = {r["campana_id"]: mk.payload_roas(r)["estado"] for r in csv.DictReader(f)}
+        self.assertEqual(estados, panel)
+
     def test_roas_no_lleva_cliente_id(self):
         self.assertNotIn("cliente_id", mk.payload_roas({"campana_id": "X", "nombre": "x"}))
 

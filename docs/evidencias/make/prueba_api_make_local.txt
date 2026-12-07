@@ -1,0 +1,33 @@
+Clientes de prueba en la base:
+   {'cliente_id': 'C001', 'nombre': 'Taller La 80', 'segmento': 'Taller', 'autoriza_tratamiento_datos': 'Sí', 'correo': 'cliente_taller@email.com'}
+   {'cliente_id': 'C002', 'nombre': 'Mecánica Rápida Norte', 'segmento': 'Taller', 'autoriza_tratamiento_datos': 'No registrado', 'correo': None}
+   {'cliente_id': 'C007', 'nombre': 'Daniel Torres', 'segmento': 'Particular', 'autoriza_tratamiento_datos': 'Sí', 'correo': 'cliente_particular@email.com'}
+
+Cotizaciones creadas por un asesor (POST /api/cotizaciones):
+   Q901 cliente C001: HTTP 201
+   Q902 cliente C007: HTTP 201
+   Q903 cliente C002: HTTP 201
+CMP-01   rojo       ROAS 0.09   enviado
+CMP-02   rojo       ROAS 1.81   enviado
+CMP-03   verde      ROAS 12.9   enviado
+CMP-04   rojo       ROAS 1.65   enviado
+CMP-05   rojo       ROAS 1.28   enviado
+
+Recibido por el receptor local (lo que recibiría Make):
+   /seguimiento {"cotizacion_id": "Q901", "cliente_id": "C001", "contacto": "Wilson Restrepo · propietario", "producto": "Batería 12V 60Ah", "autoriza_seguimiento": "Sí", "correo_destino": "cliente_taller@email.com", "codigo_campana": null}
+   /seguimiento {"cotizacion_id": "Q902", "cliente_id": "C007", "contacto": "Daniel Torres", "producto": "Batería 12V 60Ah", "autoriza_seguimiento": "Sí", "correo_destino": "cliente_particular@email.com", "codigo_campana": null}
+   /roas {"codigo": "CMP-01", "nombre": "Vacaciones: revisa tus frenos", "segmento": "Particular", "inversion": 650000, "ventas": 1, "ingresos": 59000, "roas": 0.09, "roas_umbral": 12.4, "estado": "rojo"}
+   /roas {"codigo": "CMP-02", "nombre": "Temporada de lluvias: baterías", "segmento": "Particular", "inversion": 850000, "ventas": 2, "ingresos": 1539000, "roas": 1.81, "roas_umbral": 12.4, "estado": "rojo"}
+   /roas {"codigo": "CMP-03", "nombre": "Descuentos por volumen para talleres", "segmento": "Taller", "inversion": 221360, "ventas": 4, "ingresos": 2855000, "roas": 12.9, "roas_umbral": 6.2, "estado": "verde"}
+   /roas {"codigo": "CMP-04", "nombre": "Perfil de empresa en Google", "segmento": "Particular", "inversion": 359710, "ventas": 2, "ingresos": 593000, "roas": 1.65, "roas_umbral": 12.4, "estado": "rojo"}
+   /roas {"codigo": "CMP-05", "nombre": "Contenido orgánico", "segmento": "Particular", "inversion": 913110, "ventas": 2, "ingresos": 1165000, "roas": 1.28, "roas_umbral": 12.4, "estado": "rojo"}
+
+Registro data/logs/make.jsonl:
+   {"fecha": "2026-12-07T00:11:58+00:00", "evento": "seguimiento", "resultado": "ok", "intento": 1, "id": "Q901"}
+   {"fecha": "2026-12-07T00:11:58+00:00", "evento": "seguimiento", "resultado": "ok", "intento": 1, "id": "Q902"}
+   {"fecha": "2026-12-07T00:11:58+00:00", "evento": "seguimiento", "resultado": "omitido", "detalle": "sin autorización de datos", "id": "Q903"}
+   {"fecha": "2026-12-07T00:12:00+00:00", "evento": "roas", "resultado": "ok", "intento": 1, "id": "CMP-01"}
+   {"fecha": "2026-12-07T00:12:00+00:00", "evento": "roas", "resultado": "ok", "intento": 1, "id": "CMP-02"}
+   {"fecha": "2026-12-07T00:12:00+00:00", "evento": "roas", "resultado": "ok", "intento": 1, "id": "CMP-03"}
+   {"fecha": "2026-12-07T00:12:00+00:00", "evento": "roas", "resultado": "ok", "intento": 1, "id": "CMP-04"}
+   {"fecha": "2026-12-07T00:12:00+00:00", "evento": "roas", "resultado": "ok", "intento": 1, "id": "CMP-05"}
